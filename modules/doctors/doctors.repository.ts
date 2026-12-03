@@ -1,12 +1,13 @@
 import { ObjectId, type Document, type Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
+import { AppError } from "@/core/http/response";
 import type {
   DoctorEntity,
   DoctorQueryParams,
   DoctorSortOption,
   DoctorStats,
 } from "./doctors.types";
-import type { UpdateDoctorInput } from "./doctors.schema";
+import type { EditDoctorIdentityInput, UpdateDoctorInput } from "./doctors.schema";
 
 const COLLECTION = "doctors";
 
@@ -167,6 +168,65 @@ export class DoctorsRepository {
       { returnDocument: "after" }
     );
     return res ? mapDoc(res) : null;
+  }
+
+  async updateIdentity(
+    id: string,
+    data: EditDoctorIdentityInput
+  ): Promise<DoctorEntity | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const db = await getDb();
+    const existing = await this.findById(id);
+    if (!existing) return null;
+
+    const nextEmail = data.email ? data.email.toLowerCase() : undefined;
+    const nextName = data.name;
+
+    if (nextEmail && nextEmail !== existing.email.toLowerCase()) {
+      const conflictFilter: Record<string, unknown> = { email: nextEmail };
+      if (existing.userId) {
+        conflictFilter.id = { $ne: existing.userId };
+      }
+      const conflict = await db.collection("user").findOne(conflictFilter);
+      if (conflict) {
+        throw new AppError(
+          409,
+          "Another account already uses this email address.",
+          "EMAIL_TAKEN"
+        );
+      }
+    }
+
+    const docUpdate: Record<string, unknown> = {
+      updatedAt: new Date().toISOString(),
+    };
+    const userUpdate: Record<string, unknown> = {
+      updatedAt: new Date(),
+    };
+    if (nextName !== undefined) {
+      docUpdate.name = nextName;
+      userUpdate.name = nextName;
+    }
+    if (nextEmail !== undefined) {
+      docUpdate.email = nextEmail;
+      userUpdate.email = nextEmail;
+    }
+
+    const res = await db.collection(COLLECTION).findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: docUpdate },
+      { returnDocument: "after" }
+    );
+    if (!res) return null;
+
+    if (existing.userId) {
+      const userFilter = ObjectId.isValid(existing.userId)
+        ? { $or: [{ _id: new ObjectId(existing.userId) }, { id: existing.userId }] }
+        : { id: existing.userId };
+      await db.collection("user").updateOne(userFilter, { $set: userUpdate });
+    }
+
+    return mapDoc(res);
   }
 
   async setStatus(

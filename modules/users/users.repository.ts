@@ -5,6 +5,7 @@ import { ROLES, type AdminRole, type AppRole } from "@/core/rbac/roles";
 import type {
   PlatformUserEntity,
   UserQueryParams,
+  UserSessionEntity,
   UserSortOption,
   UserStats,
 } from "./users.types";
@@ -168,6 +169,63 @@ export class UsersRepository {
     }
 
     return mapped;
+  }
+
+  async listSessions(userId: string): Promise<UserSessionEntity[]> {
+    const db = await getDb();
+    const filter = ObjectId.isValid(userId)
+      ? { $or: [{ userId }, { userId: new ObjectId(userId) }] }
+      : { userId };
+
+    const docs = await db
+      .collection("session")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    return docs.map((doc) => {
+      const rawToken = typeof doc.token === "string" ? doc.token : "";
+      const tokenPreview = rawToken
+        ? `••••${rawToken.slice(-8)}`
+        : "••••••••";
+      return {
+        id: doc.id ? String(doc.id) : doc._id.toString(),
+        tokenPreview,
+        ipAddress:
+          typeof doc.ipAddress === "string" ? doc.ipAddress : undefined,
+        userAgent:
+          typeof doc.userAgent === "string" ? doc.userAgent : undefined,
+        createdAt:
+          doc.createdAt instanceof Date
+            ? doc.createdAt.toISOString()
+            : String(doc.createdAt ?? new Date().toISOString()),
+        expiresAt:
+          doc.expiresAt instanceof Date
+            ? doc.expiresAt.toISOString()
+            : String(doc.expiresAt ?? new Date().toISOString()),
+      };
+    });
+  }
+
+  async revokeSession(userId: string, sessionId?: string): Promise<number> {
+    const db = await getDb();
+    const userFilter = ObjectId.isValid(userId)
+      ? { $or: [{ userId }, { userId: new ObjectId(userId) }] }
+      : { userId };
+
+    if (!sessionId) {
+      const res = await db.collection("session").deleteMany(userFilter);
+      return res.deletedCount;
+    }
+
+    const sessionIdFilter = ObjectId.isValid(sessionId)
+      ? { $or: [{ _id: new ObjectId(sessionId) }, { id: sessionId }] }
+      : { id: sessionId };
+
+    const res = await db
+      .collection("session")
+      .deleteOne({ $and: [userFilter, sessionIdFilter] });
+    return res.deletedCount;
   }
 
   async findById(id: string): Promise<PlatformUserEntity | null> {

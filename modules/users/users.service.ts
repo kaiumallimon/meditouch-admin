@@ -12,6 +12,7 @@ import type {
   PaginatedUsersResult,
   PlatformUserEntity,
   UserQueryParams,
+  UserSessionEntity,
 } from "./users.types";
 
 export class UsersService {
@@ -61,6 +62,25 @@ export class UsersService {
       throw new AppError(404, "Account not found", "NOT_FOUND");
     }
     return updated;
+  }
+
+  async listUserSessions(targetId: string): Promise<UserSessionEntity[]> {
+    const target = await this.repo.findById(targetId);
+    if (!target) {
+      throw new AppError(404, "Account not found", "NOT_FOUND");
+    }
+    return this.repo.listSessions(target.id);
+  }
+
+  async revokeUserSessions(
+    targetId: string,
+    sessionId?: string
+  ): Promise<number> {
+    const target = await this.repo.findById(targetId);
+    if (!target) {
+      throw new AppError(404, "Account not found", "NOT_FOUND");
+    }
+    return this.repo.revokeSession(target.id, sessionId);
   }
 
   async listAdmins(search?: string): Promise<PlatformUserEntity[]> {

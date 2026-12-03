@@ -8,6 +8,9 @@ import {
   RiCloseLine,
   RiCoinsFill,
   RiDeleteBinLine,
+  RiEditLine,
+  RiEyeLine,
+  RiFileCopyLine,
   RiForbidLine,
   RiLayoutGridLine,
   RiMapPin2Line,
@@ -45,6 +48,7 @@ import {
 } from "@/components/base/modal/modal";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
+import { DetailSheet } from "@/components/base/sheet/detail-sheet";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
@@ -102,6 +106,11 @@ export function DoctorsClient({
     | null
   >(null);
   const [confirmDeleting, setConfirmDeleting] = useState(false);
+  const [detailDoc, setDetailDoc] = useState<DoctorEntity | null>(null);
+  const [editDoc, setEditDoc] = useState<DoctorEntity | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Register Modal state
   const [registerOpen, setRegisterOpen] = useState(openRegisterOnMount);
@@ -323,8 +332,61 @@ export function DoctorsClient({
     }
   }
 
+  async function handleCopy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Failed to copy ${label.toLowerCase()}`);
+    }
+  }
+
+  function openEditDoctor(doc: DoctorEntity) {
+    setEditDoc(doc);
+    setEditName(doc.name);
+    setEditEmail(doc.email);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editDoc) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/v1/admin/doctors/${editDoc.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          email: editEmail.trim(),
+        }),
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: DoctorEntity;
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || "Failed to update doctor");
+      }
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === editDoc.id ? json.data! : item
+        ),
+      }));
+      if (detailDoc?.id === editDoc.id) {
+        setDetailDoc(json.data);
+      }
+      toast.success("Doctor name & email updated");
+      setEditDoc(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   function renderActionsMenu(doc: DoctorEntity) {
-    if (!canWrite && !canDelete) return null;
     const isSuspended = doc.status === "suspended";
     const isBusy = deletingId === doc.id || togglingId === doc.id;
 
@@ -341,8 +403,39 @@ export function DoctorsClient({
           aria-label="Doctor actions"
           placement="bottom end"
           variant="compact"
-          className="w-48"
+          className="w-52"
         >
+          <DropdownItem
+            onSelect={() => setDetailDoc(doc)}
+            className="flex items-center gap-2"
+          >
+            <RiEyeLine className="size-4 shrink-0" />
+            <span>View details</span>
+          </DropdownItem>
+          {canWrite && (
+            <DropdownItem
+              onSelect={() => openEditDoctor(doc)}
+              className="flex items-center gap-2"
+            >
+              <RiEditLine className="size-4 shrink-0" />
+              <span>Edit doctor</span>
+            </DropdownItem>
+          )}
+          <DropdownItem
+            onSelect={() => handleCopy(doc.email, "Email")}
+            className="flex items-center gap-2"
+          >
+            <RiFileCopyLine className="size-4 shrink-0" />
+            <span>Copy email</span>
+          </DropdownItem>
+          <DropdownItem
+            onSelect={() => handleCopy(doc.licenseId, "License ID")}
+            className="flex items-center gap-2"
+          >
+            <RiFileCopyLine className="size-4 shrink-0" />
+            <span>Copy license ID</span>
+          </DropdownItem>
+          {(canWrite || canDelete) && <DropdownDivider />}
           {canWrite && (
             <DropdownItem
               onSelect={() => handleToggleStatus(doc)}
@@ -361,7 +454,6 @@ export function DoctorsClient({
               )}
             </DropdownItem>
           )}
-          {canWrite && canDelete && <DropdownDivider />}
           {canDelete && (
             <DropdownItem
               onSelect={() => setDeleteTarget({ type: "single", doc })}
@@ -647,7 +739,7 @@ export function DoctorsClient({
                   <TableColumn>License ID</TableColumn>
                   <TableColumn>District</TableColumn>
                   <TableColumn>Fee</TableColumn>
-                  {(canWrite || canDelete) && <TableColumn>Actions</TableColumn>}
+                  <TableColumn>Actions</TableColumn>
                 </TableHeader>
                 <TableBody
                   items={data.items}
@@ -718,9 +810,7 @@ export function DoctorsClient({
                           ৳{doc.visitingFee.toLocaleString()}
                         </Chip>
                       </TableCell>
-                      {(canWrite || canDelete) && (
-                        <TableCell>{renderActionsMenu(doc)}</TableCell>
-                      )}
+                      <TableCell>{renderActionsMenu(doc)}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -1213,6 +1303,219 @@ export function DoctorsClient({
             )}
           </Button>
         </ModalFooter>
+      </Modal>
+
+      {/* Doctor Details Sheet (Right sheet on md+, Modal on mobile) */}
+      <DetailSheet
+        isOpen={detailDoc !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailDoc(null);
+        }}
+        title={detailDoc?.name ?? "Doctor Details"}
+        subtitle={detailDoc?.specialization}
+        footer={
+          detailDoc ? (
+            <>
+              {canWrite && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  leadingIcon={RiEditLine}
+                  onClick={() => {
+                    const target = detailDoc;
+                    setDetailDoc(null);
+                    openEditDoctor(target);
+                  }}
+                  className="rounded-full px-4"
+                >
+                  Edit Name / Email
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="primary"
+                size="small"
+                onClick={() => setDetailDoc(null)}
+                className="rounded-full px-4"
+              >
+                Close
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {detailDoc && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <Avatar
+                size="lg"
+                src={detailDoc.image || undefined}
+                initials={detailDoc.name.slice(0, 2).toUpperCase()}
+                className="size-16 text-title-2-semibold ring-1 ring-separator-border"
+              />
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip color="purple" variant="bold">
+                    {detailDoc.specialization}
+                  </Chip>
+                  <Chip
+                    color={detailDoc.status === "suspended" ? "rose" : "lime"}
+                    variant="bold"
+                  >
+                    {detailDoc.status === "suspended" ? "Suspended" : "Active"}
+                  </Chip>
+                </div>
+                <p className="truncate text-body-regular text-text-secondary">
+                  {detailDoc.email}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-separator-border bg-background-tertiary-default p-4 text-body-regular">
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  License ID
+                </p>
+                <p className="font-mono text-body-medium text-text-primary mt-0.5">
+                  {detailDoc.licenseId}
+                </p>
+              </div>
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  Visiting Fee
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  ৳{detailDoc.visitingFee.toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  Phone
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  {detailDoc.phone || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  District
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  {detailDoc.district || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  Gender
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  {detailDoc.gender}
+                </p>
+              </div>
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  Date of Birth
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  {detailDoc.dob || "—"}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-body-medium font-semibold text-text-primary">
+                Degrees &amp; Qualifications
+              </h3>
+              {detailDoc.degrees.length === 0 ? (
+                <p className="text-body-regular text-text-tertiary">
+                  No degrees listed.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {detailDoc.degrees.map((deg, idx) => (
+                    <div
+                      key={`${deg.degree}-${idx}`}
+                      className="flex items-center justify-between rounded-2xl border border-separator-border bg-background-tertiary-default px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-body-medium font-medium text-text-primary">
+                          {deg.degree}
+                        </p>
+                        <p className="truncate text-caption-1-regular text-text-tertiary">
+                          {deg.institution}
+                        </p>
+                      </div>
+                      <Chip color="neutral" variant="subtle">
+                        {deg.passedYear}
+                      </Chip>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </DetailSheet>
+
+      {/* Edit Doctor Modal (Name & Email only) */}
+      <Modal
+        isOpen={editDoc !== null}
+        onOpenChange={(open) => {
+          if (!open && !savingEdit) setEditDoc(null);
+        }}
+        size="sm"
+        isDismissable={!savingEdit}
+      >
+        <form onSubmit={handleSaveEdit}>
+          <ModalHeader
+            title="Edit Doctor"
+            className="border-b border-separator-border pb-3"
+          />
+          <ModalBody className="space-y-4 py-4">
+            <Input
+              label="Full Name"
+              value={editName}
+              onChange={setEditName}
+              placeholder="Dr. Full Name"
+              isRequired
+            />
+            <Input
+              label="Email Address"
+              type="email"
+              value={editEmail}
+              onChange={setEditEmail}
+              placeholder="doctor@example.com"
+              isRequired
+            />
+          </ModalBody>
+          <ModalFooter className="border-t border-separator-border pt-3">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={savingEdit}
+              onClick={() => setEditDoc(null)}
+              className="rounded-full px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={savingEdit}
+              className="rounded-full px-5"
+            >
+              {savingEdit ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size="sm" />
+                  Saving...
+                </span>
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </ModalFooter>
+        </form>
       </Modal>
     </div>
   );

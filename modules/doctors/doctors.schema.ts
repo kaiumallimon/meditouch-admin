@@ -26,6 +26,16 @@ export const setDoctorStatusSchema = z.object({
   status: z.enum(["active", "suspended"]),
 });
 
+export const editDoctorIdentitySchema = z
+  .object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").optional(),
+    email: z.string().trim().email("Invalid email address").optional(),
+  })
+  .refine((v) => v.name !== undefined || v.email !== undefined, {
+    message: "Provide at least name or email to update",
+  });
+
 export type CreateDoctorInput = z.infer<typeof createDoctorSchema>;
 export type UpdateDoctorInput = z.infer<typeof updateDoctorSchema>;
 export type SetDoctorStatusInput = z.infer<typeof setDoctorStatusSchema>;
+export type EditDoctorIdentityInput = z.infer<typeof editDoctorIdentitySchema>;

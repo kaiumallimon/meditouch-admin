@@ -5,10 +5,12 @@ import {
   RiCheckboxCircleLine,
   RiCloseLine,
   RiDeleteBinLine,
+  RiEyeLine,
   RiForbidLine,
   RiGroupFill,
   RiGroupLine,
   RiLayoutGridLine,
+  RiLogoutBoxRLine,
   RiMore2Fill,
   RiShieldUserFill,
   RiStethoscopeFill,
@@ -20,6 +22,7 @@ import { ROLES, type AppRole } from "@/core/rbac/roles";
 import type {
   PaginatedUsersResult,
   PlatformUserEntity,
+  UserSessionEntity,
   UserSortOption,
 } from "@/modules/users/users.types";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
@@ -44,6 +47,7 @@ import {
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
+import { DetailSheet } from "@/components/base/sheet/detail-sheet";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
 import {
@@ -98,6 +102,12 @@ export function UsersClient({
     | null
   >(null);
   const [confirmDeleting, setConfirmDeleting] = useState(false);
+  const [detailUser, setDetailUser] = useState<PlatformUserEntity | null>(null);
+  const [sessions, setSessions] = useState<UserSessionEntity[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(
+    null
+  );
 
   const isFirstRender = useRef(true);
 
@@ -317,8 +327,64 @@ export function UsersClient({
     }
   }
 
+  async function openAccountDetails(user: PlatformUserEntity) {
+    setDetailUser(user);
+    setSessions([]);
+    setLoadingSessions(true);
+    try {
+      const res = await fetch(`/api/v1/admin/users/${user.id}/sessions`);
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: UserSessionEntity[];
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || "Failed to load sessions");
+      }
+      setSessions(json.data);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to load active sessions"
+      );
+    } finally {
+      setLoadingSessions(false);
+    }
+  }
+
+  async function handleRevokeSession(userId: string, sessionId?: string) {
+    setRevokingSessionId(sessionId ?? "__all__");
+    try {
+      const url = sessionId
+        ? `/api/v1/admin/users/${userId}/sessions?sessionId=${encodeURIComponent(sessionId)}`
+        : `/api/v1/admin/users/${userId}/sessions`;
+      const res = await fetch(url, { method: "DELETE" });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: { revokedCount: number };
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || "Failed to revoke session");
+      }
+      if (sessionId) {
+        setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+        toast.success("Session revoked");
+      } else {
+        setSessions([]);
+        toast.success(
+          `Revoked ${json.data?.revokedCount ?? 0} active ${
+            (json.data?.revokedCount ?? 0) === 1 ? "session" : "sessions"
+          }`
+        );
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Revoke failed");
+    } finally {
+      setRevokingSessionId(null);
+    }
+  }
+
   function renderActionsMenu(user: PlatformUserEntity) {
-    if (!canDelete) return null;
     const isSelf = user.id === currentUserId;
     const isBusy = deletingId === user.id || togglingId === user.id;
 
@@ -326,7 +392,7 @@ export function UsersClient({
       <Dropdown>
         <DropdownTrigger
           aria-label={`Actions for ${user.name}`}
-          isDisabled={isBusy || isSelf}
+          isDisabled={isBusy}
           className="inline-flex size-8 items-center justify-center rounded-full text-foreground-icon-secondary hover:bg-background-tertiary-hover hover:text-foreground-icon-primary transition-colors disabled:opacity-40"
         >
           <RiMore2Fill className="size-4" />
@@ -335,32 +401,43 @@ export function UsersClient({
           aria-label="Account actions"
           placement="bottom end"
           variant="compact"
-          className="w-48"
+          className="w-52"
         >
           <DropdownItem
-            onSelect={() => handleToggleSuspended(user)}
+            onSelect={() => void openAccountDetails(user)}
             className="flex items-center gap-2"
           >
-            {user.suspended ? (
-              <>
-                <RiCheckboxCircleLine className="size-4 text-status-lime-text shrink-0" />
-                <span>Activate account</span>
-              </>
-            ) : (
-              <>
-                <RiForbidLine className="size-4 text-status-orange-text shrink-0" />
-                <span>Suspend account</span>
-              </>
-            )}
+            <RiEyeLine className="size-4 shrink-0" />
+            <span>View account details</span>
           </DropdownItem>
-          <DropdownDivider />
-          <DropdownItem
-            onSelect={() => setDeleteTarget({ type: "single", user })}
-            className="flex items-center gap-2 text-text-error-primary"
-          >
-            <RiDeleteBinLine className="size-4 shrink-0" />
-            <span>Delete account</span>
-          </DropdownItem>
+          {canDelete && !isSelf && (
+            <>
+              <DropdownDivider />
+              <DropdownItem
+                onSelect={() => handleToggleSuspended(user)}
+                className="flex items-center gap-2"
+              >
+                {user.suspended ? (
+                  <>
+                    <RiCheckboxCircleLine className="size-4 text-status-lime-text shrink-0" />
+                    <span>Activate account</span>
+                  </>
+                ) : (
+                  <>
+                    <RiForbidLine className="size-4 text-status-orange-text shrink-0" />
+                    <span>Suspend account</span>
+                  </>
+                )}
+              </DropdownItem>
+              <DropdownItem
+                onSelect={() => setDeleteTarget({ type: "single", user })}
+                className="flex items-center gap-2 text-text-error-primary"
+              >
+                <RiDeleteBinLine className="size-4 shrink-0" />
+                <span>Delete account</span>
+              </DropdownItem>
+            </>
+          )}
         </DropdownPopover>
       </Dropdown>
     );
@@ -454,8 +531,8 @@ export function UsersClient({
               aria-label="Filter by role"
               selectedKey={roleFilter}
               onSelectionChange={(k) => setRoleFilter(String(k) || "all")}
-              size="sm"
-              triggerClassName="rounded-full px-3.5 min-w-[160px] justify-between"
+              size="md"
+              triggerClassName="rounded-full h-9 px-3.5 min-w-[160px] justify-between"
             >
               <SelectItem id="all">All Roles</SelectItem>
               <SelectItem id={ROLES.USER}>Patients (user)</SelectItem>
@@ -469,8 +546,8 @@ export function UsersClient({
               onSelectionChange={(k) =>
                 setSort((String(k) as UserSortOption) || "newest")
               }
-              size="sm"
-              triggerClassName="rounded-full px-3.5 min-w-[155px] justify-between"
+              size="md"
+              triggerClassName="rounded-full h-9 px-3.5 min-w-[155px] justify-between"
             >
               <SelectItem id="newest">Newest First</SelectItem>
               <SelectItem id="oldest">Oldest First</SelectItem>
@@ -557,7 +634,7 @@ export function UsersClient({
                   <TableColumn>Admin RBAC</TableColumn>
                   <TableColumn>Status</TableColumn>
                   <TableColumn>Joined</TableColumn>
-                  {canDelete && <TableColumn>Actions</TableColumn>}
+                  <TableColumn>Actions</TableColumn>
                 </TableHeader>
                 <TableBody
                   items={data.items}
@@ -632,9 +709,7 @@ export function UsersClient({
                       <TableCell className="text-caption-1-regular text-text-secondary">
                         {new Date(u.createdAt).toLocaleDateString()}
                       </TableCell>
-                      {canDelete && (
-                        <TableCell>{renderActionsMenu(u)}</TableCell>
-                      )}
+                      <TableCell>{renderActionsMenu(u)}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -918,6 +993,167 @@ export function UsersClient({
           </Button>
         </ModalFooter>
       </Modal>
+
+      {/* Account Details & Active Sessions Sheet (Right sheet on md+, Modal on mobile) */}
+      <DetailSheet
+        isOpen={detailUser !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailUser(null);
+        }}
+        title={detailUser?.name ?? "Account Details"}
+        subtitle={detailUser?.email}
+        footer={
+          <Button
+            type="button"
+            variant="primary"
+            size="small"
+            onClick={() => setDetailUser(null)}
+            className="rounded-full px-4"
+          >
+            Close
+          </Button>
+        }
+      >
+        {detailUser && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <Avatar
+                size="lg"
+                src={detailUser.image || undefined}
+                initials={detailUser.name.slice(0, 2).toUpperCase()}
+                className="size-16 text-title-2-semibold ring-1 ring-separator-border"
+              />
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip color={ROLE_CHIP_COLORS[detailUser.role]} variant="bold">
+                    {detailUser.role}
+                  </Chip>
+                  <Chip
+                    color={detailUser.suspended ? "rose" : "lime"}
+                    variant="bold"
+                  >
+                    {detailUser.suspended ? "Suspended" : "Active"}
+                  </Chip>
+                  {detailUser.adminRole && (
+                    <Chip color="purple" variant="subtle">
+                      {ADMIN_ROLE_LABELS[detailUser.adminRole]}
+                    </Chip>
+                  )}
+                </div>
+                <p className="truncate font-mono text-caption-1-regular text-text-tertiary">
+                  ID: {detailUser.id}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-separator-border bg-background-tertiary-default p-4 text-body-regular">
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  Phone
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  {detailUser.phone || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-caption-1-regular text-text-tertiary">
+                  Joined
+                </p>
+                <p className="text-body-medium text-text-primary mt-0.5">
+                  {new Date(detailUser.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-body-medium font-semibold text-text-primary">
+                    Active Sessions
+                  </h3>
+                  <p className="text-caption-1-regular text-text-tertiary">
+                    Signed-in devices and Better Auth sessions for this account.
+                  </p>
+                </div>
+                {canDelete &&
+                  sessions.length > 0 &&
+                  detailUser.id !== currentUserId && (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="xs"
+                      leadingIcon={RiLogoutBoxRLine}
+                      disabled={revokingSessionId !== null}
+                      onClick={() => handleRevokeSession(detailUser.id)}
+                      className="rounded-full px-3 shrink-0"
+                    >
+                      {revokingSessionId === "__all__"
+                        ? "Revoking..."
+                        : "Revoke All"}
+                    </Button>
+                  )}
+              </div>
+
+              {loadingSessions ? (
+                <div className="space-y-2">
+                  <Skeleton shape="rect" className="h-16 w-full rounded-2xl" />
+                  <Skeleton shape="rect" className="h-16 w-full rounded-2xl" />
+                </div>
+              ) : sessions.length === 0 ? (
+                <div className="rounded-2xl border border-separator-border bg-background-tertiary-default p-4 text-center text-body-regular text-text-tertiary">
+                  No active sessions found.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {sessions.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex items-start justify-between gap-3 rounded-2xl border border-separator-border bg-background-tertiary-default p-3.5"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-caption-1-semibold text-text-primary">
+                            {s.tokenPreview}
+                          </span>
+                          {s.ipAddress && (
+                            <Chip color="neutral" variant="caption">
+                              {s.ipAddress}
+                            </Chip>
+                          )}
+                        </div>
+                        <p className="truncate text-caption-1-regular text-text-tertiary">
+                          {s.userAgent || "Unknown client"}
+                        </p>
+                        <p className="text-caption-2-regular text-text-tertiary">
+                          Created {new Date(s.createdAt).toLocaleString()} •
+                          Expires {new Date(s.expiresAt).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      {canDelete && detailUser.id !== currentUserId && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          disabled={revokingSessionId !== null}
+                          onClick={() =>
+                            handleRevokeSession(detailUser.id, s.id)
+                          }
+                          className="rounded-full px-3 shrink-0"
+                        >
+                          {revokingSessionId === s.id
+                            ? "Revoking..."
+                            : "Revoke"}
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </DetailSheet>
     </div>
   );
 }

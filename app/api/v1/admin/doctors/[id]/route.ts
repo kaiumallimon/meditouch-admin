@@ -33,7 +33,12 @@ export async function PATCH(
         ? await service.setDoctorStatus(id, {
             status: body.status as "active" | "suspended",
           })
-        : await service.updateDoctor(id, body);
+        : "email" in body
+          ? await service.updateDoctorIdentity(id, {
+              name: typeof body.name === "string" ? body.name : undefined,
+              email: typeof body.email === "string" ? body.email : undefined,
+            })
+          : await service.updateDoctor(id, body);
     return ok(updated);
   } catch (error) {
     return fail(error);

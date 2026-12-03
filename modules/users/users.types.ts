@@ -37,3 +37,12 @@ export interface PaginatedUsersResult {
   totalPages: number;
   stats: UserStats;
 }
+
+export interface UserSessionEntity {
+  id: string;
+  tokenPreview: string;
+  ipAddress?: string;
+  userAgent?: string;
+  createdAt: string;
+  expiresAt: string;
+}
