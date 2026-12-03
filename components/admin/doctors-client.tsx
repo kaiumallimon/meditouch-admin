@@ -344,6 +344,30 @@ export function DoctorsClient({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          <PillTabList
+            aria-label="View mode"
+            className="rounded-full border border-separator-border bg-background-tertiary-default p-1"
+          >
+            <PillTab
+              variant="blue"
+              icon={RiTableLine}
+              isSelected={viewMode === "table"}
+              onSelect={() => setViewMode("table")}
+              className="px-2.5"
+            >
+              <span className="sr-only">Table view</span>
+            </PillTab>
+            <PillTab
+              variant="blue"
+              icon={RiLayoutGridLine}
+              isSelected={viewMode === "grid"}
+              onSelect={() => setViewMode("grid")}
+              className="px-2.5"
+            >
+              <span className="sr-only">Grid view</span>
+            </PillTab>
+          </PillTabList>
+
           {canWrite && (
             <Button
               variant="primary"
@@ -356,37 +380,6 @@ export function DoctorsClient({
             </Button>
           )}
         </div>
-      </div>
-
-      {/* 4. Table / Grid Switch (icon-only) */}
-      <div className="flex items-center justify-between">
-        <span className="text-body-medium text-text-secondary">
-          {data.total} {data.total === 1 ? "doctor" : "doctors"} found
-        </span>
-
-        <PillTabList
-          aria-label="View mode"
-          className="rounded-full border border-separator-border bg-background-secondary-default p-1"
-        >
-          <PillTab
-            variant="blue"
-            icon={RiTableLine}
-            isSelected={viewMode === "table"}
-            onSelect={() => setViewMode("table")}
-            className="px-2.5"
-          >
-            <span className="sr-only">Table view</span>
-          </PillTab>
-          <PillTab
-            variant="blue"
-            icon={RiLayoutGridLine}
-            isSelected={viewMode === "grid"}
-            onSelect={() => setViewMode("grid")}
-            className="px-2.5"
-          >
-            <span className="sr-only">Grid view</span>
-          </PillTab>
-        </PillTabList>
       </div>
 
       {/* 5. Content (Table or Grid) with Skeleton Loader + Server-side Pagination */}
