@@ -29,6 +29,7 @@ import type {
 } from "@/modules/nurses/nurses.types";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { QualificationsTimeline } from "@/components/admin/qualifications-timeline";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
@@ -1062,32 +1063,15 @@ export function NursesClient({
               </div>
             </div>
 
-            <div>
-              <h4 className="mb-2 text-caption-1-medium uppercase tracking-wider text-text-tertiary">
-                Academic Degrees &amp; Certifications
-              </h4>
-              {viewNurse.degrees.length === 0 ? (
-                <p className="text-body-2-regular text-text-tertiary">
-                  No degrees recorded.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {viewNurse.degrees.map((d, i) => (
-                    <div
-                      key={i}
-                      className="rounded-xl border border-separator-border bg-background-primary-default px-3.5 py-2.5"
-                    >
-                      <p className="text-body-medium font-medium text-text-primary">
-                        {d.degree}
-                      </p>
-                      <p className="text-caption-1-regular text-text-secondary">
-                        {d.institution} • {d.year}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <QualificationsTimeline
+              title="Degrees & Qualifications"
+              emptyText="No degrees recorded."
+              items={viewNurse.degrees.map((d) => ({
+                degree: d.degree,
+                institution: d.institution,
+                year: d.year,
+              }))}
+            />
           </div>
         )}
       </DetailSheet>

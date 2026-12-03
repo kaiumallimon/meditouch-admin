@@ -27,6 +27,7 @@ import type {
   PaginatedDoctorsResult,
 } from "@/modules/doctors/doctors.types";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
+import { QualificationsTimeline } from "@/components/admin/qualifications-timeline";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
@@ -1495,37 +1496,15 @@ export function DoctorsClient({
               </div>
             </div>
 
-            <div className="space-y-2.5">
-              <h3 className="text-body-medium font-semibold text-text-primary">
-                Degrees &amp; Qualifications
-              </h3>
-              {detailDoc.degrees.length === 0 ? (
-                <p className="text-body-regular text-text-tertiary">
-                  No degrees listed.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {detailDoc.degrees.map((deg, idx) => (
-                    <div
-                      key={`${deg.degree}-${idx}`}
-                      className="flex items-center justify-between rounded-2xl border border-separator-border bg-background-tertiary-default px-4 py-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-body-medium font-medium text-text-primary">
-                          {deg.degree}
-                        </p>
-                        <p className="truncate text-caption-1-regular text-text-tertiary">
-                          {deg.institution}
-                        </p>
-                      </div>
-                      <Chip color="neutral" variant="subtle">
-                        {deg.passedYear}
-                      </Chip>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <QualificationsTimeline
+              title="Degrees & Qualifications"
+              emptyText="No degrees listed."
+              items={detailDoc.degrees.map((d) => ({
+                degree: d.degree,
+                institution: d.institution,
+                year: d.passedYear,
+              }))}
+            />
           </div>
         )}
       </DetailSheet>
