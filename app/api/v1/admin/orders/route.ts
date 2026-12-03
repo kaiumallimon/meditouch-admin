@@ -1,0 +1,24 @@
+import { NextRequest } from "next/server";
+import { fail, ok } from "@/core/http/response";
+import { requireRole } from "@/core/rbac/guard";
+import { ROLES } from "@/core/rbac/roles";
+import { OrdersService } from "@/modules/orders/orders.service";
+import type { OrderStatus } from "@/modules/orders/orders.types";
+
+const service = new OrdersService();
+
+export async function GET(req: NextRequest) {
+  try {
+    await requireRole(req.headers, ROLES.ADMIN);
+    const statusParam = req.nextUrl.searchParams.get("status");
+    const status: OrderStatus | undefined =
+      statusParam === "Pending" || statusParam === "Delivered"
+        ? statusParam
+        : undefined;
+    const search = req.nextUrl.searchParams.get("q") || undefined;
+    const items = await service.list(status, search);
+    return ok(items);
+  } catch (error) {
+    return fail(error);
+  }
+}

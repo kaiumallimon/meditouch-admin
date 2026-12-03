@@ -1,0 +1,37 @@
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { bearer } from "better-auth/plugins";
+import { nextCookies } from "better-auth/next-js";
+import { createLazyMongoDb } from "@/core/db/mongodb";
+import { ROLES } from "@/core/rbac/roles";
+
+export const auth = betterAuth({
+  database: mongodbAdapter(createLazyMongoDb()),
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: false,
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: true,
+        defaultValue: ROLES.USER,
+        input: false, // Prevents public sign-up from self-assigning 'admin' or 'doctor'
+      },
+      phone: {
+        type: "string",
+        required: false,
+      },
+    },
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7, // 7 days
+    updateAge: 60 * 60 * 24,
+  },
+  plugins: [bearer(), nextCookies()],
+});
+
+export type AuthSession = typeof auth.$Infer.Session;

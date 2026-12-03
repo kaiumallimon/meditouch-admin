@@ -1,0 +1,55 @@
+export const ROLES = {
+  ADMIN: "admin",
+  USER: "user",
+  DOCTOR: "doctor",
+} as const;
+
+export type AppRole = (typeof ROLES)[keyof typeof ROLES];
+
+export const PANELS = {
+  WEB_ADMIN: "web_admin",
+  FLUTTER_USER: "flutter_user",
+  FLUTTER_DOCTOR: "flutter_doctor",
+} as const;
+
+export type PanelType = (typeof PANELS)[keyof typeof PANELS];
+
+const PANEL_ALLOWED_ROLE: Record<PanelType, AppRole> = {
+  [PANELS.WEB_ADMIN]: ROLES.ADMIN,
+  [PANELS.FLUTTER_USER]: ROLES.USER,
+  [PANELS.FLUTTER_DOCTOR]: ROLES.DOCTOR,
+};
+
+export function isValidRole(value: unknown): value is AppRole {
+  return (
+    value === ROLES.ADMIN ||
+    value === ROLES.USER ||
+    value === ROLES.DOCTOR
+  );
+}
+
+export function isValidPanel(value: unknown): value is PanelType {
+  return (
+    value === PANELS.WEB_ADMIN ||
+    value === PANELS.FLUTTER_USER ||
+    value === PANELS.FLUTTER_DOCTOR
+  );
+}
+
+/**
+ * Enforces strict panel isolation:
+ * - web_admin allows ONLY 'admin'
+ * - flutter_user allows ONLY 'user'
+ * - flutter_doctor allows ONLY 'doctor'
+ */
+export function isRoleAllowedForPanel(
+  role: unknown,
+  panel: PanelType
+): boolean {
+  if (!isValidRole(role)) return false;
+  return PANEL_ALLOWED_ROLE[panel] === role;
+}
+
+export function getExpectedRoleForPanel(panel: PanelType): AppRole {
+  return PANEL_ALLOWED_ROLE[panel];
+}

@@ -1,0 +1,112 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/core/auth/auth";
+import { AppError, fail } from "@/core/http/response";
+import {
+  isRoleAllowedForPanel,
+  isValidPanel,
+  PANELS,
+} from "@/core/rbac/roles";
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  panel: z.enum([PANELS.WEB_ADMIN, PANELS.FLUTTER_USER, PANELS.FLUTTER_DOCTOR]),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const parsed = loginSchema.parse(body);
+
+    if (!isValidPanel(parsed.panel)) {
+      throw new AppError(400, "Invalid panel identifier", "INVALID_PANEL");
+    }
+
+    const authResponse = await auth.api.signInEmail({
+      body: {
+        email: parsed.email,
+        password: parsed.password,
+      },
+      headers: req.headers,
+      asResponse: true,
+    });
+
+    if (!authResponse.ok) {
+      const errBody = await authResponse.json().catch(() => ({}));
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "INVALID_CREDENTIALS",
+            message:
+              (errBody as { message?: string }).message ||
+              "Invalid email or password",
+          },
+        },
+        { status: authResponse.status }
+      );
+    }
+
+    const data = (await authResponse.json()) as {
+      token?: string;
+      user?: {
+        id: string;
+        email: string;
+        name: string;
+        role?: string;
+        image?: string | null;
+      };
+    };
+
+    const userRole = data.user?.role;
+
+    if (!isRoleAllowedForPanel(userRole, parsed.panel)) {
+      // Immediately revoke the session so no valid token or cookie persists
+      const bearerToken =
+        authResponse.headers.get("set-auth-token") || data.token;
+      const setCookieHeader = authResponse.headers.get("set-cookie");
+      const revokeHeaders = new Headers();
+      if (bearerToken) {
+        revokeHeaders.set("authorization", `Bearer ${bearerToken}`);
+      }
+      if (setCookieHeader) {
+        revokeHeaders.set("cookie", setCookieHeader);
+      }
+      if (bearerToken || setCookieHeader) {
+        await auth.api.signOut({ headers: revokeHeaders }).catch(() => {});
+      }
+
+      throw new AppError(
+        403,
+        `Forbidden: '${userRole ?? "unknown"}' accounts cannot sign in to '${parsed.panel}'.`,
+        "FORBIDDEN_PANEL"
+      );
+    }
+
+    const bearerToken =
+      authResponse.headers.get("set-auth-token") || data.token || null;
+
+    const response = NextResponse.json(
+      {
+        success: true,
+        data: {
+          user: data.user,
+          token: parsed.panel === PANELS.WEB_ADMIN ? undefined : bearerToken,
+          panel: parsed.panel,
+        },
+      },
+      { status: 200 }
+    );
+
+    // Forward Better Auth session cookies for web_admin
+    const setCookie = authResponse.headers.get("set-cookie");
+    if (setCookie && parsed.panel === PANELS.WEB_ADMIN) {
+      response.headers.set("set-cookie", setCookie);
+    }
+
+    return response;
+  } catch (error) {
+    return fail(error);
+  }
+}
