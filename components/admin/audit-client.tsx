@@ -18,6 +18,7 @@ import type {
   AuditSortOption,
   PaginatedAuditResult,
 } from "@/modules/audit/audit.types";
+import { formatAuditActionLabel } from "@/modules/audit/audit.labels";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 import { BarListCard } from "@/components/application/charts/bar-list-card";
 import { LineChartCard } from "@/components/application/charts/line-chart-card";
@@ -211,7 +212,13 @@ export function AuditClient({
           title="Event Distribution"
           subtitle="Top 5 most frequent audited actions"
           metricLabel="Events"
-          items={data.stats.eventDistribution}
+          items={data.stats.eventDistribution.map((item) => ({
+            ...item,
+            name: formatAuditActionLabel(item.name),
+            subtitle: item.subtitle
+              ? `${item.name} • ${item.subtitle}`
+              : item.name,
+          }))}
           initialVisible={5}
           className="lg:col-span-5"
         />
@@ -353,11 +360,11 @@ export function AuditClient({
                     <TableRow key={log.id}>
                       <TableCell>
                         <div className="min-w-0">
-                          <div className="font-mono text-body-medium text-text-primary">
-                            {log.action}
+                          <div className="text-body-medium font-medium text-text-primary">
+                            {formatAuditActionLabel(log.action)}
                           </div>
-                          <div className="text-caption-1-regular text-text-tertiary">
-                            {log.method} {log.path} ({log.statusCode})
+                          <div className="font-mono text-caption-1-regular text-text-tertiary">
+                            {log.action} • {log.method} {log.path} ({log.statusCode})
                           </div>
                         </div>
                       </TableCell>
@@ -426,11 +433,11 @@ export function AuditClient({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-body-medium font-semibold text-text-primary">
-                      {log.action}
+                    <p className="truncate text-body-medium font-semibold text-text-primary">
+                      {formatAuditActionLabel(log.action)}
                     </p>
-                    <p className="truncate text-caption-1-regular text-text-tertiary">
-                      {log.method} {log.path}
+                    <p className="truncate font-mono text-caption-1-regular text-text-tertiary">
+                      {log.action} • {log.method} {log.path}
                     </p>
                   </div>
                   <IconButton

@@ -19,6 +19,7 @@ import type {
   AuditLogEntity,
   AuditOutcome,
 } from "@/modules/audit/audit.types";
+import { formatAuditActionLabel } from "@/modules/audit/audit.labels";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { Divider } from "@/components/base/divider/divider";
@@ -293,9 +294,13 @@ export function AuditLogDetailsDrawer({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={activeLog?.action ?? "Audit Event"}
+      title={
+        activeLog ? formatAuditActionLabel(activeLog.action) : "Audit Event"
+      }
       subtitle={
-        activeLog ? `${activeLog.method} ${activeLog.path}` : undefined
+        activeLog
+          ? `${activeLog.action} • ${activeLog.method} ${activeLog.path}`
+          : undefined
       }
       headerExtra={
         activeLog ? (
