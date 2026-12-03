@@ -621,14 +621,24 @@ export function DoctorsClient({
                 ))}
               </div>
             ) : (
-              <Table aria-label="Doctors table" size="md">
+              <Table
+                aria-label="Doctors table"
+                size="md"
+                selectionMode="multiple"
+                selectedKeys={selectedIds}
+                onSelectionChange={(keys) => {
+                  if (keys === "all") {
+                    setSelectedIds(new Set(visibleIds));
+                  } else {
+                    setSelectedIds(new Set(Array.from(keys, String)));
+                  }
+                }}
+              >
                 <TableHeader>
                   <TableColumn className="w-10">
                     <Checkbox
+                      slot="selection"
                       aria-label="Select all doctors"
-                      isSelected={allSelected}
-                      isIndeterminate={someSelected}
-                      onChange={toggleSelectAll}
                     />
                   </TableColumn>
                   <TableColumn isRowHeader>Doctor</TableColumn>
@@ -662,9 +672,8 @@ export function DoctorsClient({
                     <TableRow key={doc.id}>
                       <TableCell>
                         <Checkbox
+                          slot="selection"
                           aria-label={`Select ${doc.name}`}
-                          isSelected={selectedIds.has(doc.id)}
-                          onChange={() => toggleSelectOne(doc.id)}
                         />
                       </TableCell>
                       <TableCell>
