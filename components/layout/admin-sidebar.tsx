@@ -237,7 +237,7 @@ export function AdminSidebar({
           )}
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+        <div className="slim-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           <div className="flex flex-col gap-1">
             {!collapsed && (
               <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
