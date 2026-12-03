@@ -56,37 +56,35 @@ export function ImageUploadField({
   }
 
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <div className="flex items-center gap-4">
-        <Avatar
-          size="lg"
-          src={value || undefined}
-          initials="UP"
-          className="size-16 text-title-2-semibold ring-1 ring-separator-border"
-        />
-        <div className="flex-1 space-y-1.5">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-separator-border bg-background-tertiary-default px-4 py-2 text-body-medium text-text-primary hover:bg-background-tertiary-hover transition-colors">
-            {uploading ? (
-              <Spinner size="sm" />
-            ) : (
-              <RiUploadCloud2Line className="size-4 text-foreground-icon-secondary" />
-            )}
-            <span>{uploading ? "Uploading to R2..." : "Choose image"}</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              disabled={uploading}
-              onChange={handleFileChange}
-              className="sr-only"
-            />
-          </label>
-          {value && (
-            <p className="text-caption-1-regular text-text-tertiary truncate max-w-md">
-              CDN URL: {value}
-            </p>
+    <div className="flex items-center gap-4">
+      <Avatar
+        size="lg"
+        src={value || undefined}
+        initials="UP"
+        className="size-16 text-title-2-semibold ring-1 ring-separator-border shrink-0"
+      />
+      <div className="flex flex-1 flex-col items-start gap-2 min-w-0">
+        <Label>{label}</Label>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-separator-border bg-background-tertiary-default px-4 py-2 text-body-medium text-text-primary hover:bg-background-tertiary-hover transition-colors">
+          {uploading ? (
+            <Spinner size="sm" />
+          ) : (
+            <RiUploadCloud2Line className="size-4 text-foreground-icon-secondary" />
           )}
-        </div>
+          <span>{uploading ? "Uploading to R2..." : "Choose image"}</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            disabled={uploading}
+            onChange={handleFileChange}
+            className="sr-only"
+          />
+        </label>
+        {value && (
+          <p className="text-caption-1-regular text-text-tertiary truncate max-w-md">
+            CDN URL: {value}
+          </p>
+        )}
       </div>
     </div>
   );
