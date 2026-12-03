@@ -33,18 +33,25 @@ export function QualificationsTimeline({
       {sorted.length === 0 ? (
         <p className="text-body-regular text-text-tertiary">{emptyText}</p>
       ) : (
-        <ol className="relative pl-6 space-y-3 before:absolute before:left-[9px] before:top-3 before:bottom-3 before:w-px before:bg-separator-border">
+        <ol className="space-y-3">
           {sorted.map((item, idx) => {
             const isLatest = idx === 0;
+            const hasNext = idx < sorted.length - 1;
             return (
               <li
                 key={`${item.degree}-${item.year}-${idx}`}
-                className="relative"
+                className="relative pl-7"
               >
+                {hasNext && (
+                  <span
+                    aria-hidden
+                    className="absolute left-[9px] top-8 -bottom-6 w-[2px] bg-separator-border"
+                  />
+                )}
                 <span
                   aria-hidden
                   className={cx(
-                    "absolute -left-6 top-3.5 flex size-[19px] items-center justify-center rounded-full border-2 bg-background-secondary-default",
+                    "absolute left-0 top-3.5 flex size-5 items-center justify-center rounded-full border-2 bg-background-secondary-default",
                     isLatest
                       ? "border-accent-500"
                       : "border-separator-border"
