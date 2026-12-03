@@ -7,6 +7,7 @@ import { useState, type ComponentType } from "react";
 import {
   RiHeartPulseLine,
   RiAlarmWarningLine,
+  RiCapsuleLine,
   RiFileList3Line,
   RiGroupLine,
   RiHistoryLine,
@@ -99,6 +100,9 @@ export function AdminSidebar({
             icon: RiFileList3Line,
           },
         ]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.MEDICINES_READ)
+      ? [{ label: "Medicines", href: "/medicines", icon: RiCapsuleLine }]
       : []),
   ];
 

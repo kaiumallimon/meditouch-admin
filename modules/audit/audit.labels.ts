@@ -33,6 +33,8 @@ const ACTION_LABELS: Record<string, string> = {
   "emergencies.update_status": "Updated Emergency Status",
   "orders.list": "Viewed Pharmacy Orders",
   "orders.update_status": "Updated Order Status",
+  "medicines.list": "Browsed Medicine Catalog",
+  "medicines.read": "Viewed Medicine Details",
   "users.list": "Viewed Platform Users",
   "users.update_status": "Updated User Account Status",
   "users.delete": "Deleted User Account",

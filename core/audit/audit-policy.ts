@@ -35,6 +35,12 @@ const SAFE_GET_QUERY_PARAMS = new Set([
   "status",
   "specialization",
   "panel",
+  "dosageForm",
+  "manufacturer",
+  "rx",
+  "stock",
+  "minPrice",
+  "maxPrice",
 ]);
 
 /**
