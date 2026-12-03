@@ -421,12 +421,11 @@ export function NursesClient({
     const isSuspended = nurse.status === "suspended";
     return (
       <Dropdown>
-        <DropdownTrigger>
-          <IconButton
-            icon={RiMore2Fill}
-            size="small"
-            aria-label={`Actions for ${nurse.name}`}
-          />
+        <DropdownTrigger
+          aria-label={`Actions for ${nurse.name}`}
+          className="inline-flex size-8 items-center justify-center rounded-full text-foreground-icon-secondary hover:bg-background-tertiary-hover hover:text-foreground-icon-primary transition-colors disabled:opacity-50"
+        >
+          <RiMore2Fill className="size-4" />
         </DropdownTrigger>
         <DropdownPopover
           aria-label="Nurse actions"
