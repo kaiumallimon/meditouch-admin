@@ -401,110 +401,112 @@ export function DoctorsClient({
 
         {/* 4. BoardUI Table or Grid View with Skeleton Loader */}
         {viewMode === "table" ? (
-          loading ? (
-            <div aria-busy="true" className="space-y-2 py-2">
-              {Array.from({ length: Math.min(limit, 8) }).map((_, idx) => (
-                <div
-                  key={`skeleton-doc-${idx}`}
-                  className="flex items-center justify-between gap-4 border-b border-separator-border py-3.5 px-2"
-                >
-                  <div className="flex items-center gap-3">
-                    <Skeleton shape="circle" className="size-8 shrink-0" />
-                    <div className="space-y-1.5">
-                      <Skeleton shape="text" className="h-4 w-36" />
-                      <Skeleton shape="text" className="h-3 w-44 opacity-60" />
-                    </div>
-                  </div>
-                  <Skeleton shape="rect" className="h-6 w-28 rounded-md" />
-                  <Skeleton shape="text" className="h-4 w-20" />
-                  <Skeleton shape="text" className="h-4 w-20" />
-                  <Skeleton shape="rect" className="h-6 w-16 rounded-md" />
-                  {canDelete && (
-                    <Skeleton shape="circle" className="size-8 shrink-0" />
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <Table aria-label="Doctors table" size="md">
-              <TableHeader>
-                <TableColumn isRowHeader>Doctor</TableColumn>
-                <TableColumn>Specialization</TableColumn>
-                <TableColumn>License ID</TableColumn>
-                <TableColumn>District</TableColumn>
-                <TableColumn>Fee</TableColumn>
-                {canDelete && <TableColumn>Action</TableColumn>}
-              </TableHeader>
-              <TableBody
-                items={data.items}
-                renderEmptyState={() => (
-                  <div className="py-12 text-center">
-                    <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
-                      <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
-                        <RiStethoscopeLine className="size-6" />
+          <div className="rounded-2xl border border-separator-border overflow-hidden">
+            {loading ? (
+              <div aria-busy="true" className="space-y-2 p-3">
+                {Array.from({ length: Math.min(limit, 8) }).map((_, idx) => (
+                  <div
+                    key={`skeleton-doc-${idx}`}
+                    className="flex items-center justify-between gap-4 border-b border-separator-border py-3.5 px-2 last:border-b-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Skeleton shape="circle" className="size-8 shrink-0" />
+                      <div className="space-y-1.5">
+                        <Skeleton shape="text" className="h-4 w-36" />
+                        <Skeleton shape="text" className="h-3 w-44 opacity-60" />
                       </div>
-                      <span className="text-body-medium font-semibold text-text-primary">
-                        No doctors found
-                      </span>
-                      <p className="text-body-2-regular text-text-secondary">
-                        No doctors matched your active search or filter
-                        parameters.
-                      </p>
                     </div>
+                    <Skeleton shape="rect" className="h-6 w-28 rounded-md" />
+                    <Skeleton shape="text" className="h-4 w-20" />
+                    <Skeleton shape="text" className="h-4 w-20" />
+                    <Skeleton shape="rect" className="h-6 w-16 rounded-md" />
+                    {canDelete && (
+                      <Skeleton shape="circle" className="size-8 shrink-0" />
+                    )}
                   </div>
-                )}
-              >
-                {(doc) => (
-                  <TableRow key={doc.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar
-                          size="sm"
-                          src={doc.image || undefined}
-                          initials={doc.name.slice(0, 2).toUpperCase()}
-                        />
-                        <div className="min-w-0">
-                          <div className="text-body-medium font-medium text-text-primary">
-                            {doc.name}
-                          </div>
-                          <div className="text-caption-1-regular text-text-tertiary">
-                            {doc.email} • {doc.phone}
+                ))}
+              </div>
+            ) : (
+              <Table aria-label="Doctors table" size="md">
+                <TableHeader>
+                  <TableColumn isRowHeader>Doctor</TableColumn>
+                  <TableColumn>Specialization</TableColumn>
+                  <TableColumn>License ID</TableColumn>
+                  <TableColumn>District</TableColumn>
+                  <TableColumn>Fee</TableColumn>
+                  {canDelete && <TableColumn>Action</TableColumn>}
+                </TableHeader>
+                <TableBody
+                  items={data.items}
+                  renderEmptyState={() => (
+                    <div className="py-12 text-center">
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                        <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                          <RiStethoscopeLine className="size-6" />
+                        </div>
+                        <span className="text-body-medium font-semibold text-text-primary">
+                          No doctors found
+                        </span>
+                        <p className="text-body-2-regular text-text-secondary">
+                          No doctors matched your active search or filter
+                          parameters.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                >
+                  {(doc) => (
+                    <TableRow key={doc.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            size="sm"
+                            src={doc.image || undefined}
+                            initials={doc.name.slice(0, 2).toUpperCase()}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-body-medium font-medium text-text-primary">
+                              {doc.name}
+                            </div>
+                            <div className="text-caption-1-regular text-text-tertiary">
+                              {doc.email} • {doc.phone}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Chip color="purple" variant="bold">
-                        {doc.specialization}
-                      </Chip>
-                    </TableCell>
-                    <TableCell className="font-mono text-caption-1-regular text-text-secondary">
-                      {doc.licenseId}
-                    </TableCell>
-                    <TableCell className="text-text-secondary">
-                      {doc.district}
-                    </TableCell>
-                    <TableCell>
-                      <Chip color="neutral" variant="subtle">
-                        ৳{doc.visitingFee.toLocaleString()}
-                      </Chip>
-                    </TableCell>
-                    {canDelete && (
-                      <TableCell>
-                        <IconButton
-                          icon={RiDeleteBinLine}
-                          size="small"
-                          aria-label="Remove doctor"
-                          disabled={deletingId === doc.id}
-                          onClick={() => handleDelete(doc.id)}
-                        />
                       </TableCell>
-                    )}
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )
+                      <TableCell>
+                        <Chip color="purple" variant="bold">
+                          {doc.specialization}
+                        </Chip>
+                      </TableCell>
+                      <TableCell className="font-mono text-caption-1-regular text-text-secondary">
+                        {doc.licenseId}
+                      </TableCell>
+                      <TableCell className="text-text-secondary">
+                        {doc.district}
+                      </TableCell>
+                      <TableCell>
+                        <Chip color="neutral" variant="subtle">
+                          ৳{doc.visitingFee.toLocaleString()}
+                        </Chip>
+                      </TableCell>
+                      {canDelete && (
+                        <TableCell>
+                          <IconButton
+                            icon={RiDeleteBinLine}
+                            size="small"
+                            aria-label="Remove doctor"
+                            disabled={deletingId === doc.id}
+                            onClick={() => handleDelete(doc.id)}
+                          />
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            )}
+          </div>
         ) : (
           <div>
             {loading ? (
