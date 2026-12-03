@@ -680,7 +680,7 @@ export function DoctorsClient({
           <ModalHeader
             title="Register Doctor"
             description="Provisions a Better Auth doctor account (doctor role) and stores the profile in MongoDB."
-            className="px-6 pb-2"
+            className="border-b border-separator-border px-6 pb-4"
           />
           <form onSubmit={handleRegisterSubmit} className="flex min-h-0 flex-1 flex-col">
             <ModalBody className="space-y-5 px-6 py-4">
