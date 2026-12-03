@@ -66,36 +66,27 @@ export async function createPanelAccount(
 
   const temporaryPassword = input.password || generateSecurePassword(10);
 
-  // Pass `asResponse: true` so Better Auth's `nextCookies()` plugin does NOT
-  // overwrite the calling admin's session cookie via `next/headers`.
-  const signUpRes = await auth.api.signUpEmail({
-    body: {
+  // Provision user + credential account directly via Better Auth's internalAdapter
+  // so no session is created and `nextCookies()` never overwrites the admin's cookie.
+  const ctx = await auth.$context;
+  const hashedPassword = await ctx.password.hash(temporaryPassword);
+
+  const createdUser = await ctx.internalAdapter.createUser(
+    {
       name: input.name,
       email: input.email.toLowerCase(),
-      password: temporaryPassword,
-      phone: input.phone,
-      image: input.image,
+      emailVerified: false,
+      role: input.role,
+      ...(input.role === ROLES.ADMIN && input.adminRole
+        ? { adminRole: input.adminRole }
+        : {}),
+      ...(input.phone ? { phone: input.phone } : {}),
+      ...(input.image ? { image: input.image } : {}),
     },
-    asResponse: true,
-  });
+    { method: "email" }
+  );
 
-  if (!signUpRes.ok) {
-    const errBody = (await signUpRes.json().catch(() => ({}))) as {
-      message?: string;
-    };
-    throw new AppError(
-      signUpRes.status || 500,
-      errBody.message || "Failed to provision authentication account",
-      "ACCOUNT_PROVISION_FAILED"
-    );
-  }
-
-  const created = (await signUpRes.json()) as {
-    token?: string;
-    user?: { id?: string };
-  };
-
-  if (!created?.user?.id) {
+  if (!createdUser?.id) {
     throw new AppError(
       500,
       "Failed to provision authentication account",
@@ -103,10 +94,17 @@ export async function createPanelAccount(
     );
   }
 
-  // Assign the exact RBAC role (and adminRole for admins) in MongoDB
-  const filter = ObjectId.isValid(created.user.id)
-    ? { $or: [{ _id: new ObjectId(created.user.id) }, { id: created.user.id }] }
-    : { id: created.user.id };
+  await ctx.internalAdapter.linkAccount({
+    userId: createdUser.id,
+    accountId: createdUser.id,
+    providerId: "credential",
+    password: hashedPassword,
+  });
+
+  // Ensure exact RBAC role fields in MongoDB
+  const filter = ObjectId.isValid(createdUser.id)
+    ? { $or: [{ _id: new ObjectId(createdUser.id) }, { id: createdUser.id }] }
+    : { id: createdUser.id };
 
   const updateFields: Record<string, unknown> = {
     role: input.role,
@@ -120,13 +118,8 @@ export async function createPanelAccount(
     $set: updateFields,
   });
 
-  // Clean up any session created during signUpEmail
-  if (created.token) {
-    await db.collection("session").deleteMany({ token: created.token });
-  }
-
   return {
-    userId: created.user.id,
+    userId: createdUser.id,
     temporaryPassword,
   };
 }
