@@ -66,15 +66,18 @@ export default function AdminLoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#5C05AE]/15 via-background to-[#FF9500]/10 p-6">
       <Card className="w-full max-w-[440px] shadow-2xl border-primary/20 [--card-spacing:--spacing(6)]">
         <CardHeader className="space-y-3 text-center pb-2">
-          <div className="mx-auto flex items-center justify-center py-1">
+          <div className="mx-auto flex flex-col items-center justify-center gap-2 py-1">
             <Image
-              src="/images/logo2.png"
+              src="/images/meditouch-standalone-logo.svg"
               alt="MediTouch Logo"
-              width={170}
-              height={52}
+              width={56}
+              height={56}
               className="object-contain"
               priority
             />
+            <span className="font-heading text-xl font-bold tracking-tight text-foreground">
+              MediTouch
+            </span>
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight text-primary">
             Admin Portal

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: "MediTouch Admin",
   description: "MediTouch Healthcare Administration & Operations Portal",
   icons: {
-    icon: "/images/app-icon-128.png",
+    icon: "/images/meditouch-standalone-logo.svg",
   },
 };
 

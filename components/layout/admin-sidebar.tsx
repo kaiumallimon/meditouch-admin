@@ -89,7 +89,7 @@ export function AdminSidebar({ admin, pendingEmergencies }: AdminSidebarProps) {
       <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
         <Link href="/" className="flex items-center gap-3">
           <Image
-            src="/images/app-icon-128.png"
+            src="/images/meditouch-standalone-logo.svg"
             alt="MediTouch Logo"
             width={34}
             height={34}
