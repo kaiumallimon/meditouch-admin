@@ -9,6 +9,7 @@ import {
 } from "react";
 import { RiCloseLine } from "@remixicon/react";
 import type { AdminPermission } from "@/core/rbac/permissions";
+import type { AdminRole } from "@/core/rbac/roles";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { cx } from "@/utils/cx";
@@ -27,9 +28,11 @@ export function useMobileNav(): MobileNavContextValue | null {
 
 interface MobileNavProviderProps {
   admin: {
+    userId?: string;
     name: string;
     email: string;
     image?: string | null;
+    adminRole?: AdminRole;
     permissions?: AdminPermission[];
   };
   pendingEmergencies: number;

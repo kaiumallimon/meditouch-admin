@@ -21,7 +21,10 @@ import {
   RiUserFollowLine,
 } from "@remixicon/react";
 import { ADMIN_PERMISSIONS, type AdminPermission } from "@/core/rbac/permissions";
+import type { AdminRole } from "@/core/rbac/roles";
+import { SettingsModal } from "@/components/admin/settings-modal";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
+import { BrandWordmark } from "@/components/layout/brand-wordmark";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Counter } from "@/components/base/badges/counter";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -44,9 +47,11 @@ interface NavItemConfig {
 
 interface AdminSidebarProps {
   admin: {
+    userId?: string;
     name: string;
     email: string;
     image?: string | null;
+    adminRole?: AdminRole;
     permissions?: AdminPermission[];
   };
   pendingEmergencies: number;
@@ -61,6 +66,7 @@ export function AdminSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
   const filterItems = (items: NavItemConfig[]) =>
     normalizedQuery
@@ -221,9 +227,7 @@ export function AdminSidebar({
               className="shrink-0"
             />
             <div className="flex flex-col">
-              <span className="text-title-2-semibold text-text-primary leading-tight">
-                MediTouch
-              </span>
+              <BrandWordmark className="text-title-2-regular leading-tight" />
               <span className="text-caption-1-regular text-text-tertiary">
                 Admin Console
               </span>
@@ -300,19 +304,19 @@ export function AdminSidebar({
         <ThemeToggle appearance="sidebar-segmented" />
 
         {showSettings && (
-          <Link
-            href="/settings"
-            onClick={onNavigate}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
             className={cx(
-              "flex w-full items-center gap-2.5 rounded-full px-3 py-2 transition-colors",
-              pathname === "/settings"
+              "flex w-full items-center gap-2.5 rounded-full px-3 py-2 transition-colors cursor-pointer",
+              settingsOpen
                 ? "bg-accent-500/15 text-accent-500 font-semibold"
                 : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
             )}
           >
             <RiSettings4Line className="size-5 shrink-0" aria-hidden />
             <span className="text-body-medium">Settings</span>
-          </Link>
+          </button>
         )}
 
         <div className="flex items-center gap-2.5 rounded-2xl border border-separator-border bg-background-tertiary-default p-2">
@@ -337,6 +341,12 @@ export function AdminSidebar({
           />
         </div>
       </div>
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        admin={admin}
+      />
     </aside>
   );
 }

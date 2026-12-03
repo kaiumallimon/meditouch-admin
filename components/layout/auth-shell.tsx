@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
+import { BrandWordmark } from "@/components/layout/brand-wordmark";
 
 interface AuthShellProps {
   title: string;
@@ -65,14 +66,17 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
 
       <div className="relative z-10 w-full max-w-[440px] rounded-3xl border border-separator-border bg-background-secondary-default p-8 shadow-md">
         <div className="flex flex-col items-center text-center space-y-3 pb-6">
-          <Image
-            src="/images/meditouch-standalone-logo.svg"
-            alt="MediTouch Logo"
-            width={56}
-            height={56}
-            className="object-contain"
-            priority
-          />
+          <div className="flex items-center gap-2.5">
+            <Image
+              src="/images/meditouch-standalone-logo.svg"
+              alt="MediTouch Logo"
+              width={44}
+              height={44}
+              className="object-contain"
+              priority
+            />
+            <BrandWordmark className="text-title-1-regular" />
+          </div>
           <div className="space-y-1">
             <h1 className="text-title-1-semibold text-text-primary">{title}</h1>
             <p className="text-body-regular text-text-secondary">{subtitle}</p>
