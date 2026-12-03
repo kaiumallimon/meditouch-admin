@@ -643,25 +643,6 @@
   --color-badge-new-background: color-mix(in srgb, var(--color-accent-950) 50%, transparent);
 }
 
-/* Scoped light-mode token reset for surfaces that stay white in dark mode */
-.light-surface {
-  --color-text-primary: var(--color-neutral-950);
-  --color-text-secondary: var(--color-neutral-600);
-  --color-text-tertiary: var(--color-neutral-500);
-  --color-foreground-icon-primary: var(--color-neutral-950);
-  --color-foreground-icon-hover: var(--color-black);
-  --color-foreground-icon-secondary: var(--color-neutral-500);
-  --color-foreground-icon-tertiary: var(--color-neutral-400);
-  --color-background-primary-default: var(--color-white);
-  --color-background-secondary-default: var(--color-neutral-50);
-  --color-background-tertiary-default: var(--color-neutral-100);
-  --color-separator-border: var(--color-neutral-200);
-  --color-separator-border-strong: var(--color-neutral-200);
-  --color-background-button-secondary-default: var(--color-white);
-  --color-background-button-secondary-hover: var(--color-neutral-50);
-  --color-border-button-default: var(--color-neutral-200);
-}
-
 /* Re-export semantic tokens as Tailwind utilities. The `inline` form means
  * Tailwind reads the *current* computed value of the variable, so light↔dark
  * flips work without rebuild. */

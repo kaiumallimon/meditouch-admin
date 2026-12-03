@@ -897,13 +897,12 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
             ? `${activeMedicine.genericName} • ${activeMedicine.manufacturer}`
             : undefined
         }
-        className="light-surface md:w-[640px] md:max-w-[92vw] !bg-white"
-        headerClassName="!bg-white"
+        className="md:w-[640px] md:max-w-[92vw]"
       >
         {activeMedicine && (
           <div className="space-y-5">
             {/* Hero Summary */}
-            <div className="flex flex-col gap-4 rounded-2xl border border-separator-border bg-white p-4">
+            <div className="flex flex-col gap-4 rounded-2xl border border-separator-border bg-background-primary-default p-4">
               <div className="flex w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-transparent">
                 <MedicineImage
                   src={activeMedicine.image}
@@ -952,7 +951,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
 
             {/* Pack / Unit Pricing Selector */}
             {activeMedicine.unitPrices.length > 0 && (
-              <div className="rounded-2xl border border-separator-border bg-white p-4 space-y-3">
+              <div className="rounded-2xl border border-separator-border bg-background-primary-default p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-caption-1-semibold text-text-primary">
                     <RiPriceTag3Line className="size-4 text-accent-500" />
@@ -1004,7 +1003,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
             )}
 
             {/* Clinical Monograph */}
-            <div className="rounded-2xl border border-separator-border bg-white p-4 space-y-3">
+            <div className="rounded-2xl border border-separator-border bg-background-primary-default p-4 space-y-3">
               <div className="flex items-center gap-1.5 text-caption-1-semibold text-text-primary">
                 <RiFileShield2Line className="size-4 text-accent-500" />
                 Clinical Monograph
@@ -1097,7 +1096,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
 
             {/* Alternative Brands */}
             {detailData && detailData.alternativeBrands.length > 0 && (
-              <div className="rounded-2xl border border-separator-border bg-white p-4 space-y-3">
+              <div className="rounded-2xl border border-separator-border bg-background-primary-default p-4 space-y-3">
                 <p className="text-caption-1-semibold text-text-primary">
                   Alternative Brands ({detailData.alternativeBrands.length})
                 </p>
