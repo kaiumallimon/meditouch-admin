@@ -1280,7 +1280,7 @@ export function NursesClient({
                 {degrees.map((deg, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_110px_auto] gap-2.5 items-end rounded-2xl border border-separator-border bg-background-primary-default p-3"
+                    className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_110px_auto] gap-2.5 items-end rounded-2xl border border-separator-border p-3"
                   >
                     <Input
                       label="Degree"
@@ -1294,7 +1294,7 @@ export function NursesClient({
                       }
                       placeholder="B.Sc in Nursing"
                       isRequired
-                      fieldClassName="rounded-full h-9 px-3.5"
+                      fieldClassName="rounded-full h-9 px-3.5 dark:border dark:border-neutral-700/80"
                     />
                     <Input
                       label="Institution"
@@ -1308,7 +1308,7 @@ export function NursesClient({
                       }
                       placeholder="Dhaka Nursing College"
                       isRequired
-                      fieldClassName="rounded-full h-9 px-3.5"
+                      fieldClassName="rounded-full h-9 px-3.5 dark:border dark:border-neutral-700/80"
                     />
                     <Input
                       label="Year"
@@ -1322,7 +1322,7 @@ export function NursesClient({
                       }
                       placeholder="2020"
                       isRequired
-                      fieldClassName="rounded-full h-9 px-3.5"
+                      fieldClassName="rounded-full h-9 px-3.5 dark:border dark:border-neutral-700/80"
                     />
                     <IconButton
                       type="button"
