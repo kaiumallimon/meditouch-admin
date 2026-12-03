@@ -62,6 +62,7 @@ import {
 } from "@/components/base/table/table";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 interface DegreeForm {
@@ -88,7 +89,10 @@ export function DoctorsClient({
 
   // Query state (server-side)
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch, isDebouncing] = useDebouncedValue(
+    searchInput.trim(),
+    350
+  );
   const [specialization, setSpecialization] = useState<string>("all");
   const [sort, setSort] = useState<DoctorSortOption>("newest");
   const [page, setPage] = useState(1);
@@ -130,15 +134,11 @@ export function DoctorsClient({
   ]);
 
   const isFirstRender = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
 
-  // Debounce search input
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-      setPage(1);
-    }, 280);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
+    setPage(1);
+  }, [debouncedSearch]);
 
   const fetchDoctors = useCallback(
     async (
@@ -148,6 +148,10 @@ export function DoctorsClient({
       targetSpec: string,
       targetSort: DoctorSortOption
     ) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       setLoading(true);
       try {
         const sp = new URLSearchParams();
@@ -159,7 +163,9 @@ export function DoctorsClient({
           sp.set("specialization", targetSpec);
         }
 
-        const res = await fetch(`/api/v1/admin/doctors?${sp.toString()}`);
+        const res = await fetch(`/api/v1/admin/doctors?${sp.toString()}`, {
+          signal: controller.signal,
+        });
         const json = (await res.json()) as {
           success: boolean;
           data?: PaginatedDoctorsResult;
@@ -171,11 +177,14 @@ export function DoctorsClient({
         setData(json.data);
         setSelectedIds(new Set());
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         toast.error(
           err instanceof Error ? err.message : "Failed to load doctors"
         );
       } finally {
-        setLoading(false);
+        if (abortRef.current === controller) {
+          setLoading(false);
+        }
       }
     },
     []
@@ -643,7 +652,7 @@ export function DoctorsClient({
               value={searchInput}
               onChange={setSearchInput}
               size="medium"
-              isLoading={loading}
+              isLoading={isDebouncing || loading}
               className="w-full sm:w-56"
             />
 

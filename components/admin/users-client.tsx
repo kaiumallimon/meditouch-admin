@@ -61,6 +61,7 @@ import {
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 interface UsersClientProps {
   initialData: PaginatedUsersResult;
@@ -84,7 +85,10 @@ export function UsersClient({
 
   // Server-side query state
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch, isDebouncing] = useDebouncedValue(
+    searchInput.trim(),
+    350
+  );
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [sort, setSort] = useState<UserSortOption>("newest");
   const [page, setPage] = useState(1);
@@ -110,13 +114,7 @@ export function UsersClient({
   );
 
   const isFirstRender = useRef(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
+  const abortRef = useRef<AbortController | null>(null);
 
   const fetchUsers = useCallback(
     async (
@@ -126,6 +124,10 @@ export function UsersClient({
       targetRole: string,
       targetSort: UserSortOption
     ) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       setLoading(true);
       try {
         const sp = new URLSearchParams();
@@ -137,7 +139,9 @@ export function UsersClient({
           sp.set("role", targetRole);
         }
 
-        const res = await fetch(`/api/v1/admin/users?${sp.toString()}`);
+        const res = await fetch(`/api/v1/admin/users?${sp.toString()}`, {
+          signal: controller.signal,
+        });
         const json = (await res.json()) as {
           success: boolean;
           data?: PaginatedUsersResult;
@@ -149,11 +153,14 @@ export function UsersClient({
         setData(json.data);
         setSelectedIds(new Set());
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         toast.error(
           err instanceof Error ? err.message : "Failed to load accounts"
         );
       } finally {
-        setLoading(false);
+        if (abortRef.current === controller) {
+          setLoading(false);
+        }
       }
     },
     []
@@ -524,6 +531,7 @@ export function UsersClient({
               placeholder="Search name or email..."
               value={searchInput}
               onChange={setSearchInput}
+              isLoading={isDebouncing || loading}
               className="w-full sm:w-64"
             />
 
