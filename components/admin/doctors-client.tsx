@@ -35,14 +35,6 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
-} from "@/components/base/table/table";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -398,181 +390,256 @@ export function DoctorsClient({
       </div>
 
       {/* 5. Content (Table or Grid) with Skeleton Loader + Server-side Pagination */}
-      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4 space-y-4">
-        {loading ? (
-          viewMode === "table" ? (
-            <div aria-busy="true" className="space-y-3 p-2">
-              {Array.from({ length: Math.min(limit, 6) }).map((_, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-separator-border/50 p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Skeleton shape="circle" className="size-9 shrink-0" />
-                    <div className="space-y-1.5">
-                      <Skeleton shape="text" className="h-4 w-36" />
-                      <Skeleton shape="text" className="h-3 w-48" />
-                    </div>
-                  </div>
-                  <Skeleton shape="rect" className="h-6 w-24 rounded-full" />
-                  <Skeleton shape="text" className="h-4 w-20" />
-                  <Skeleton shape="text" className="h-4 w-16" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div
-              aria-busy="true"
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            >
-              {Array.from({ length: Math.min(limit, 6) }).map((_, i) => (
-                <div
-                  key={i}
-                  className="rounded-2xl border border-separator-border p-4 space-y-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Skeleton shape="circle" className="size-11 shrink-0" />
-                    <div className="space-y-1.5 flex-1">
-                      <Skeleton shape="text" className="h-4 w-32" />
-                      <Skeleton shape="text" className="h-3 w-40" />
-                    </div>
-                  </div>
-                  <Skeleton shape="rect" className="h-6 w-28 rounded-full" />
-                  <div className="flex justify-between pt-2">
-                    <Skeleton shape="text" className="h-4 w-20" />
-                    <Skeleton shape="text" className="h-4 w-16" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
-        ) : viewMode === "table" ? (
-          <Table aria-label="Doctors table" size="sm">
-            <TableHeader>
-              <TableColumn isRowHeader>Doctor</TableColumn>
-              <TableColumn>Specialization</TableColumn>
-              <TableColumn>License ID</TableColumn>
-              <TableColumn>District</TableColumn>
-              <TableColumn>Fee</TableColumn>
-              {canDelete && <TableColumn>Action</TableColumn>}
-            </TableHeader>
-            <TableBody
-              items={data.items}
-              renderEmptyState={() => (
-                <div className="py-10 text-center text-body-regular text-text-tertiary">
-                  No doctors match the current filters.
-                </div>
-              )}
-            >
-              {(doc) => (
-                <TableRow key={doc.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar
-                        size="sm"
-                        src={doc.image || undefined}
-                        initials={doc.name.slice(0, 2).toUpperCase()}
-                      />
-                      <div>
-                        <div className="text-body-medium text-text-primary">
-                          {doc.name}
-                        </div>
-                        <div className="text-caption-1-regular text-text-tertiary">
-                          {doc.email} • {doc.phone}
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Chip color="purple" variant="subtle">
-                      {doc.specialization}
-                    </Chip>
-                  </TableCell>
-                  <TableCell className="font-mono text-caption-1-regular">
-                    {doc.licenseId}
-                  </TableCell>
-                  <TableCell>{doc.district}</TableCell>
-                  <TableCell className="font-semibold">
-                    ৳{doc.visitingFee.toLocaleString()}
-                  </TableCell>
+      <div className="w-full rounded-3xl border border-border-button-default bg-background-secondary-default overflow-hidden shadow-xs flex flex-col">
+        {viewMode === "table" ? (
+          <div className="w-full overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
+            <table className="w-full text-start border-collapse min-w-[880px]">
+              <thead>
+                <tr className="border-b border-separator-border bg-background-tertiary-default/60 text-[11px] font-semibold text-text-secondary uppercase font-mono tracking-wider select-none">
+                  <th className="py-3 px-4 sm:px-6 text-start">Doctor</th>
+                  <th className="py-3 px-4 sm:px-6 text-start w-[180px]">
+                    Specialization
+                  </th>
+                  <th className="py-3 px-4 sm:px-6 text-start w-[140px]">
+                    License ID
+                  </th>
+                  <th className="py-3 px-4 sm:px-6 text-start w-[140px]">
+                    District
+                  </th>
+                  <th className="py-3 px-4 sm:px-6 text-start w-[110px]">
+                    Fee
+                  </th>
                   {canDelete && (
-                    <TableCell>
-                      <IconButton
-                        icon={RiDeleteBinLine}
-                        size="small"
-                        aria-label="Remove doctor"
-                        disabled={deletingId === doc.id}
-                        onClick={() => handleDelete(doc.id)}
-                      />
-                    </TableCell>
+                    <th className="py-3 px-4 sm:px-6 text-end w-[90px]">
+                      Action
+                    </th>
                   )}
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        ) : data.items.length === 0 ? (
-          <div className="py-10 text-center text-body-regular text-text-tertiary">
-            No doctors match the current filters.
+                </tr>
+              </thead>
+
+              <tbody
+                aria-busy={loading || undefined}
+                className="divide-y divide-separator-border text-body-2-regular"
+              >
+                {loading ? (
+                  Array.from({ length: Math.min(limit, 6) }).map((_, idx) => (
+                    <tr
+                      key={`skeleton-doc-${idx}`}
+                      className="border-b border-separator-border/40"
+                    >
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <Skeleton shape="circle" className="size-9 shrink-0" />
+                          <div className="min-w-0 space-y-1.5">
+                            <Skeleton shape="text" className="h-4 w-36" />
+                            <Skeleton
+                              shape="text"
+                              className="h-3 w-48 opacity-60"
+                            />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <Skeleton
+                          shape="rect"
+                          className="h-6 w-28 rounded-full"
+                        />
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <Skeleton shape="text" className="h-3.5 w-20" />
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <Skeleton shape="text" className="h-3.5 w-20" />
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <Skeleton shape="text" className="h-3.5 w-14" />
+                      </td>
+                      {canDelete && (
+                        <td className="py-3.5 px-4 sm:px-6 text-end whitespace-nowrap">
+                          <Skeleton
+                            shape="circle"
+                            className="size-8 ms-auto"
+                          />
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                ) : data.items.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={canDelete ? 6 : 5}
+                      className="py-16 text-center"
+                    >
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                        <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                          <RiStethoscopeLine className="size-6" />
+                        </div>
+                        <span className="text-body-medium font-semibold text-text-primary">
+                          No doctors found
+                        </span>
+                        <p className="text-body-2-regular text-text-secondary">
+                          No doctors matched your active search or filter
+                          parameters.
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  data.items.map((doc) => (
+                    <tr
+                      key={doc.id}
+                      className="hover:bg-background-tertiary-default/40 transition-colors"
+                    >
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            size="sm"
+                            src={doc.image || undefined}
+                            initials={doc.name.slice(0, 2).toUpperCase()}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-body-medium font-medium text-text-primary">
+                              {doc.name}
+                            </div>
+                            <div className="text-caption-1-regular text-text-tertiary">
+                              {doc.email} • {doc.phone}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
+                        <Chip color="purple" variant="subtle">
+                          {doc.specialization}
+                        </Chip>
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap font-mono text-caption-1-regular text-text-secondary">
+                        {doc.licenseId}
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap text-text-secondary">
+                        {doc.district}
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap font-semibold text-text-primary">
+                        ৳{doc.visitingFee.toLocaleString()}
+                      </td>
+                      {canDelete && (
+                        <td className="py-3.5 px-4 sm:px-6 text-end whitespace-nowrap">
+                          <IconButton
+                            icon={RiDeleteBinLine}
+                            size="small"
+                            aria-label="Remove doctor"
+                            disabled={deletingId === doc.id}
+                            onClick={() => handleDelete(doc.id)}
+                          />
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((doc) => (
+          <div className="p-4 sm:p-6">
+            {loading ? (
               <div
-                key={doc.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-separator-border bg-background-tertiary-default p-4"
+                aria-busy="true"
+                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar
-                      size="md"
-                      src={doc.image || undefined}
-                      initials={doc.name.slice(0, 2).toUpperCase()}
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-body-medium font-semibold text-text-primary">
-                        {doc.name}
-                      </p>
-                      <p className="truncate text-caption-1-regular text-text-tertiary">
-                        {doc.email}
-                      </p>
-                      <p className="text-caption-1-regular text-text-tertiary">
-                        {doc.phone}
-                      </p>
+                {Array.from({ length: Math.min(limit, 6) }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="rounded-2xl border border-separator-border p-4 space-y-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Skeleton shape="circle" className="size-11 shrink-0" />
+                      <div className="space-y-1.5 flex-1">
+                        <Skeleton shape="text" className="h-4 w-32" />
+                        <Skeleton shape="text" className="h-3 w-40" />
+                      </div>
+                    </div>
+                    <Skeleton shape="rect" className="h-6 w-28 rounded-full" />
+                    <div className="flex justify-between pt-2">
+                      <Skeleton shape="text" className="h-4 w-20" />
+                      <Skeleton shape="text" className="h-4 w-16" />
                     </div>
                   </div>
-                  {canDelete && (
-                    <IconButton
-                      icon={RiDeleteBinLine}
-                      size="small"
-                      aria-label="Remove doctor"
-                      disabled={deletingId === doc.id}
-                      onClick={() => handleDelete(doc.id)}
-                    />
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Chip color="purple" variant="subtle">
-                    {doc.specialization}
-                  </Chip>
-                  <Chip color="neutral" variant="caption">
-                    {doc.licenseId}
-                  </Chip>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-separator-border pt-3 text-body-regular">
-                  <span className="text-text-secondary">{doc.district}</span>
-                  <span className="font-semibold text-text-primary">
-                    ৳{doc.visitingFee.toLocaleString()}
+                ))}
+              </div>
+            ) : data.items.length === 0 ? (
+              <div className="py-12 text-center">
+                <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                  <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                    <RiStethoscopeLine className="size-6" />
+                  </div>
+                  <span className="text-body-medium font-semibold text-text-primary">
+                    No doctors found
                   </span>
+                  <p className="text-body-2-regular text-text-secondary">
+                    No doctors matched your active search or filter parameters.
+                  </p>
                 </div>
               </div>
-            ))}
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {data.items.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-separator-border bg-background-tertiary-default p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar
+                          size="md"
+                          src={doc.image || undefined}
+                          initials={doc.name.slice(0, 2).toUpperCase()}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-body-medium font-semibold text-text-primary">
+                            {doc.name}
+                          </p>
+                          <p className="truncate text-caption-1-regular text-text-tertiary">
+                            {doc.email}
+                          </p>
+                          <p className="text-caption-1-regular text-text-tertiary">
+                            {doc.phone}
+                          </p>
+                        </div>
+                      </div>
+                      {canDelete && (
+                        <IconButton
+                          icon={RiDeleteBinLine}
+                          size="small"
+                          aria-label="Remove doctor"
+                          disabled={deletingId === doc.id}
+                          onClick={() => handleDelete(doc.id)}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip color="purple" variant="subtle">
+                        {doc.specialization}
+                      </Chip>
+                      <Chip color="neutral" variant="caption">
+                        {doc.licenseId}
+                      </Chip>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-separator-border pt-3 text-body-regular">
+                      <span className="text-text-secondary">{doc.district}</span>
+                      <span className="font-semibold text-text-primary">
+                        ৳{doc.visitingFee.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {/* Pagination & Per-page Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border pt-4">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border px-4 sm:px-6 py-3.5 bg-background-secondary-default">
           <div className="flex items-center gap-3">
             <span className="text-caption-1-regular text-text-secondary">
               Showing {startIndex}–{endIndex} of {data.total}
