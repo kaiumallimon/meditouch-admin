@@ -1,16 +1,11 @@
-import Link from "next/link";
 import {
   RiAlarmWarningLine,
-  RiCoinsFill,
   RiErrorWarningLine,
-  RiGroupFill,
-  RiStethoscopeFill,
   RiTimeLine,
-  RiUserStarFill,
 } from "@remixicon/react";
 import { AnalyticsService } from "@/modules/analytics/analytics.service";
-import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 import { ButtonLink } from "@/components/base/buttons/button";
+import { DashboardStats } from "@/components/admin/dashboard-stats";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 
 export const dynamic = "force-dynamic";
@@ -33,45 +28,6 @@ export default async function AdminHomePage() {
     dbError =
       err instanceof Error ? err.message : "Failed to connect to MongoDB";
   }
-
-  const stats: Stat[] = [
-    {
-      icon: RiCoinsFill,
-      label: "Total Revenue (bKash)",
-      value: `৳${summary.totalRevenue.toLocaleString()}`,
-      delta: "Live",
-      deltaColor: "lime",
-      tone: "purple",
-      caption: "Completed bKash transactions",
-    },
-    {
-      icon: RiUserStarFill,
-      label: "Total Agents",
-      value: summary.totalAgents.toString(),
-      delta: "Active",
-      deltaColor: "neutral",
-      tone: "orange",
-      caption: "Field assistance agents",
-    },
-    {
-      icon: RiGroupFill,
-      label: "Total Users",
-      value: summary.totalUsers.toString(),
-      delta: "Patients",
-      deltaColor: "lime",
-      tone: "emerald",
-      caption: "Registered patient accounts",
-    },
-    {
-      icon: RiStethoscopeFill,
-      label: "Total Doctors",
-      value: summary.totalDoctors.toString(),
-      delta: "Verified",
-      deltaColor: "neutral",
-      tone: "blue",
-      caption: "Registered medical specialists",
-    },
-  ];
 
   return (
     <div className="space-y-6">
@@ -99,7 +55,12 @@ export default async function AdminHomePage() {
         </div>
       )}
 
-      <StatCards variant="footer" stats={stats} />
+      <DashboardStats
+        totalRevenue={summary.totalRevenue}
+        totalAgents={summary.totalAgents}
+        totalUsers={summary.totalUsers}
+        totalDoctors={summary.totalDoctors}
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="flex items-center justify-between rounded-3xl border border-separator-border bg-background-secondary-default p-5">
