@@ -5,15 +5,37 @@ import { getDb } from "@/core/db/mongodb";
 import { AppError } from "@/core/http/response";
 import { type AdminRole, type AppRole, ROLES } from "@/core/rbac/roles";
 
-export function generateSecurePassword(length = 12): string {
-  const charset =
-    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
-  const bytes = crypto.randomBytes(length);
-  let password = "";
-  for (let i = 0; i < length; i++) {
-    password += charset[bytes[i] % charset.length];
+const CONSONANTS_UPPER = "BCDFGHJKLMNPQRSTVWXYZ";
+const CONSONANTS_LOWER = "bcdfghjkmnpqrstvwxyz";
+const VOWELS_LOWER = "aeiou";
+const DIGITS = "23456789";
+const SYMBOLS = "!@#$%";
+
+/**
+ * Generates a cryptographically random, human-readable strong password
+ * (8–12 characters, default 10) with unambiguous characters and guaranteed
+ * uppercase, lowercase, digit, and symbol classes (e.g. `Kora-482!M`).
+ */
+export function generateSecurePassword(length = 10): string {
+  const clamped = Math.min(12, Math.max(8, length));
+  const pick = (pool: string) => pool[crypto.randomInt(0, pool.length)];
+
+  // 4-char pronounceable prefix (CVCV)
+  const prefix =
+    pick(CONSONANTS_UPPER) +
+    pick(VOWELS_LOWER) +
+    pick(CONSONANTS_LOWER) +
+    pick(VOWELS_LOWER);
+
+  const symbol = pick(SYMBOLS);
+  const trailingUpper = pick(CONSONANTS_UPPER);
+  const digitsCount = clamped - 7; // 4 (prefix) + 1 ('-') + 1 (symbol) + 1 (trailingUpper)
+  let digits = "";
+  for (let i = 0; i < digitsCount; i++) {
+    digits += pick(DIGITS);
   }
-  return password;
+
+  return `${prefix}-${digits}${symbol}${trailingUpper}`;
 }
 
 export interface CreatePanelAccountInput {
@@ -42,7 +64,7 @@ export async function createPanelAccount(
     );
   }
 
-  const temporaryPassword = input.password || generateSecurePassword(12);
+  const temporaryPassword = input.password || generateSecurePassword(10);
 
   // Create Better Auth user + credential account without affecting caller's session
   const created = await auth.api.signUpEmail({
