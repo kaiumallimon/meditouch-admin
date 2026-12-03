@@ -76,6 +76,7 @@ export function EmergenciesClient({
     <div className="space-y-4">
       <PageHeader
         title="Emergency Requests"
+        subtitle="Monitor incoming emergency requests, inspect locations, and mark resolved cases."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Emergency Requests" },

@@ -66,6 +66,11 @@ export function OrdersClient({
     <div className="space-y-4">
       <PageHeader
         title={mode === "Pending" ? "Pending Orders" : "Order History"}
+        subtitle={
+          mode === "Pending"
+            ? "Review awaiting e-pharmacy orders and mark them as delivered."
+            : "Completed and delivered pharmacy orders."
+        }
         breadcrumbs={
           mode === "Pending"
             ? [{ label: "Home", href: "/" }, { label: "Pending Orders" }]

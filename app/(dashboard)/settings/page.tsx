@@ -13,6 +13,7 @@ export default async function SettingsPage() {
     <div className="max-w-2xl space-y-6">
       <PageHeader
         title="Settings"
+        subtitle="Administrator session & platform configuration overview."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Settings" }]}
       />
 

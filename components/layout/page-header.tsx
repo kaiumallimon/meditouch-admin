@@ -11,7 +11,9 @@ export interface BreadcrumbItem {
 export interface PageHeaderProps {
   /** Main page headline rendered in Bricolage Grotesk. */
   title: string;
-  /** Breadcrumb trail rendered as the subtitle directly below the title. */
+  /** Optional descriptive subtitle below the headline. */
+  subtitle?: string;
+  /** Breadcrumb trail rendered below the headline/subtitle. */
   breadcrumbs: BreadcrumbItem[];
   /** Optional right-aligned action buttons or controls. */
   actions?: ReactNode;
@@ -19,11 +21,12 @@ export interface PageHeaderProps {
 }
 
 /**
- * Pinned page header with a Bricolage Grotesk title, breadcrumb subtitle,
- * optional action slot, and a bottom scroll-fade matching the sidebar.
+ * Pinned page header with a Bricolage Grotesk title, optional subtitle,
+ * breadcrumb trail, optional action slot, and a bottom scroll-fade.
  */
 export function PageHeader({
   title,
+  subtitle,
   breadcrumbs,
   actions,
   className,
@@ -40,6 +43,12 @@ export function PageHeader({
           <h1 className="truncate font-[family-name:var(--font-bricolage)] text-title-1-semibold text-text-primary">
             {title}
           </h1>
+
+          {subtitle && (
+            <p className="text-body-2-regular text-text-secondary">
+              {subtitle}
+            </p>
+          )}
 
           {breadcrumbs.length > 0 && (
             <nav aria-label="Breadcrumb">

@@ -59,6 +59,7 @@ export function EmergencyDoctorsClient({
     <div className="space-y-4">
       <PageHeader
         title="Emergency Doctors"
+        subtitle="Manage on-call emergency doctors across partner hospitals."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Emergency Doctors" },

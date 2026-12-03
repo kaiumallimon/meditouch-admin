@@ -52,6 +52,7 @@ export function NursesClient({ initialItems }: { initialItems: NurseEntity[] }) 
     <div className="space-y-4">
       <PageHeader
         title="Nurses"
+        subtitle="Manage registered nurses available for home care."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Nurses" }]}
         actions={
           <>

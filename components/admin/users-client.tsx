@@ -77,6 +77,7 @@ export function UsersClient({
     <div className="space-y-4">
       <PageHeader
         title="Platform Users"
+        subtitle="View all registered accounts across Admin Web, Flutter Patient, and Flutter Doctor panels."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Platform Users" },

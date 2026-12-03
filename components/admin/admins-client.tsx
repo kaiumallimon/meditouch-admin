@@ -166,6 +166,7 @@ export function AdminsClient({
     <div className="space-y-6">
       <PageHeader
         title="Admins & RBAC"
+        subtitle="Manage multiple administrator accounts and role-based access control for the admin panel."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Admins & RBAC" },

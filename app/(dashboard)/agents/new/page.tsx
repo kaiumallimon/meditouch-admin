@@ -72,6 +72,7 @@ export default function AddAgentPage() {
     <div className="max-w-2xl space-y-6">
       <PageHeader
         title="Add an Agent"
+        subtitle="Provisions a Better Auth account and creates an agent record in MongoDB."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Agents", href: "/agents" },

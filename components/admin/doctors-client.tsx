@@ -391,6 +391,7 @@ export function DoctorsClient({
       {/* 1. Header */}
       <PageHeader
         title="Doctors"
+        subtitle="Manage registered doctors, filter by specialization, and onboard new specialists."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Doctors" }]}
       />
 

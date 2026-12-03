@@ -71,6 +71,7 @@ export default function AddEmergencyDoctorPage() {
     <div className="max-w-2xl space-y-6">
       <PageHeader
         title="Add Emergency Doctor"
+        subtitle="Register an on-call emergency doctor for rapid dispatch."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Emergency Doctors", href: "/emergency-doctors" },

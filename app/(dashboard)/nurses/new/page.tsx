@@ -100,6 +100,7 @@ export default function AddNursePage() {
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Add a Nurse"
+        subtitle="Register a certified nurse for home care services."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Nurses", href: "/nurses" },

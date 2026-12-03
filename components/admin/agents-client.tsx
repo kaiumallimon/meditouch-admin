@@ -52,6 +52,7 @@ export function AgentsClient({ initialItems }: { initialItems: AgentEntity[] }) 
     <div className="space-y-4">
       <PageHeader
         title="Agents"
+        subtitle="Manage field agents assisting patients with appointments."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Agents" }]}
         actions={
           <>

@@ -34,6 +34,7 @@ export default async function AdminHomePage() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard Overview"
+        subtitle="Real-time operations, revenue, and staff metrics across MediTouch."
         breadcrumbs={[{ label: "Home" }]}
       />
 
