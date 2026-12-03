@@ -220,6 +220,36 @@ export function AuditClient({
               : item.name,
           }))}
           initialVisible={5}
+          footer={
+            data.stats.totalEvents > 0 ? (
+              <div className="flex items-center justify-between gap-2">
+                <span>
+                  Top {data.stats.eventDistribution.length} actions represent{" "}
+                  <span className="font-medium text-text-secondary">
+                    {Math.min(
+                      100,
+                      Math.round(
+                        (data.stats.eventDistribution.reduce(
+                          (sum, i) => sum + i.value,
+                          0
+                        ) /
+                          data.stats.totalEvents) *
+                          100
+                      )
+                    )}
+                    %
+                  </span>{" "}
+                  of total traffic
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  {data.stats.eventDistribution
+                    .reduce((sum, i) => sum + i.value, 0)
+                    .toLocaleString()}{" "}
+                  / {data.stats.totalEvents.toLocaleString()}
+                </span>
+              </div>
+            ) : undefined
+          }
           className="lg:col-span-5"
         />
       </div>

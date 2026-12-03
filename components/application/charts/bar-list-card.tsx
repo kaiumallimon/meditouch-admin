@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Chip } from "@/components/base/badges/chip";
 import { cx } from "@/utils/cx";
 
@@ -16,6 +16,7 @@ export interface BarListCardProps {
   metricLabel?: string;
   items: BarListItem[];
   initialVisible?: number;
+  footer?: ReactNode;
   emptyMessage?: string;
   className?: string;
 }
@@ -30,6 +31,7 @@ export function BarListCard({
   metricLabel = "Events",
   items,
   initialVisible = 6,
+  footer,
   emptyMessage = "No distribution data available yet.",
   className,
 }: BarListCardProps) {
@@ -108,6 +110,12 @@ export function BarListCard({
                   ? "Show less"
                   : `Show ${items.length - initialVisible} more`}
               </button>
+            </div>
+          )}
+
+          {footer && (
+            <div className="border-t border-separator-border pt-2.5 text-caption-1-regular text-text-tertiary">
+              {footer}
             </div>
           )}
         </div>
