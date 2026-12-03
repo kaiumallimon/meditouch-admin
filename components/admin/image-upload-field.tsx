@@ -63,6 +63,7 @@ export function ImageUploadField({
           size="lg"
           src={value || undefined}
           initials="UP"
+          className="size-16 text-title-2-semibold ring-1 ring-separator-border"
         />
         <div className="flex-1 space-y-1.5">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-separator-border bg-background-tertiary-default px-4 py-2 text-body-medium text-text-primary hover:bg-background-tertiary-hover transition-colors">
