@@ -7,11 +7,7 @@ import { DoctorsClient } from "@/components/admin/doctors-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function DoctorsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ register?: string }>;
-}) {
+export default async function DoctorsPage() {
   const admin = await getAdminServerSession();
   if (!admin) redirect("/login");
 
@@ -19,9 +15,6 @@ export default async function DoctorsPage({
   if (!hasAdminPermission(role, ADMIN_PERMISSIONS.DOCTORS_READ)) {
     redirect("/");
   }
-
-  const sp = await searchParams;
-  const openRegister = sp.register === "1";
 
   let initialData: PaginatedDoctorsResult = {
     items: [],
@@ -53,7 +46,6 @@ export default async function DoctorsPage({
       initialData={initialData}
       canWrite={hasAdminPermission(role, ADMIN_PERMISSIONS.DOCTORS_WRITE)}
       canDelete={hasAdminPermission(role, ADMIN_PERMISSIONS.DOCTORS_DELETE)}
-      openRegisterOnMount={openRegister}
     />
   );
 }

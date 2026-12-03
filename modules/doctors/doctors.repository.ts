@@ -27,6 +27,23 @@ function mapDoc(doc: Document): DoctorEntity {
     visitingFee: Number(doc.visitingFee ?? 0),
     image: doc.image ?? "",
     status: doc.status === "suspended" ? "suspended" : "active",
+    licensingAuthority: doc.licensingAuthority,
+    licenseIssueDate: doc.licenseIssueDate,
+    licenseExpiryDate: doc.licenseExpiryDate,
+    nationalIdNumber: doc.nationalIdNumber,
+    hospitalAffiliation: doc.hospitalAffiliation,
+    experienceYears:
+      typeof doc.experienceYears === "number" ? doc.experienceYears : undefined,
+    languages: doc.languages,
+    bio: doc.bio,
+    licenseDocumentUrl: doc.licenseDocumentUrl,
+    nidDocumentUrl: doc.nidDocumentUrl,
+    certificateDocumentUrls: Array.isArray(doc.certificateDocumentUrls)
+      ? doc.certificateDocumentUrls
+      : undefined,
+    applicationId: doc.applicationId,
+    reviewedByName: doc.reviewedByName,
+    reviewedAt: doc.reviewedAt,
     createdAt: doc.createdAt ?? new Date().toISOString(),
     updatedAt: doc.updatedAt ?? new Date().toISOString(),
   };
@@ -150,7 +167,36 @@ export class DoctorsRepository {
     if (!ObjectId.isValid(id)) return null;
     const db = await getDb();
     const doc = await db.collection(COLLECTION).findOne({ _id: new ObjectId(id) });
-    return doc ? mapDoc(doc) : null;
+    if (!doc) return null;
+
+    const mapped = mapDoc(doc);
+    if (!mapped.licenseDocumentUrl && !mapped.nidDocumentUrl) {
+      const appDoc = await db.collection("doctor_applications").findOne({
+        $or: [{ approvedDoctorId: id }, { email: mapped.email.toLowerCase() }],
+      });
+      if (appDoc) {
+        return {
+          ...mapped,
+          licensingAuthority: mapped.licensingAuthority ?? appDoc.licensingAuthority,
+          licenseIssueDate: mapped.licenseIssueDate ?? appDoc.licenseIssueDate,
+          licenseExpiryDate: mapped.licenseExpiryDate ?? appDoc.licenseExpiryDate,
+          nationalIdNumber: mapped.nationalIdNumber ?? appDoc.nationalIdNumber,
+          hospitalAffiliation: mapped.hospitalAffiliation ?? appDoc.hospitalAffiliation,
+          experienceYears: mapped.experienceYears ?? appDoc.experienceYears,
+          languages: mapped.languages ?? appDoc.languages,
+          bio: mapped.bio ?? appDoc.bio,
+          licenseDocumentUrl: appDoc.licenseDocumentUrl,
+          nidDocumentUrl: appDoc.nidDocumentUrl,
+          certificateDocumentUrls: Array.isArray(appDoc.certificateDocumentUrls)
+            ? appDoc.certificateDocumentUrls
+            : undefined,
+          applicationId: appDoc._id.toString(),
+          reviewedByName: appDoc.reviewedByName,
+          reviewedAt: appDoc.reviewedAt,
+        };
+      }
+    }
+    return mapped;
   }
 
   async create(data: Omit<DoctorEntity, "id">): Promise<DoctorEntity> {

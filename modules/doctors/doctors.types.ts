@@ -21,6 +21,20 @@ export interface DoctorEntity {
   visitingFee: number;
   image: string;
   status: DoctorStatus;
+  licensingAuthority?: string;
+  licenseIssueDate?: string;
+  licenseExpiryDate?: string;
+  nationalIdNumber?: string;
+  hospitalAffiliation?: string;
+  experienceYears?: number;
+  languages?: string;
+  bio?: string;
+  licenseDocumentUrl?: string;
+  nidDocumentUrl?: string;
+  certificateDocumentUrls?: string[];
+  applicationId?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
