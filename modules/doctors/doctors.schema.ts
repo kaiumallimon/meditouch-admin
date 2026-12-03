@@ -17,7 +17,7 @@ export const createDoctorSchema = z.object({
   licenseId: z.string().min(2, "License ID is required"),
   specialization: z.string().min(2, "Specialization is required"),
   visitingFee: z.coerce.number().nonnegative("Visiting fee must be >= 0"),
-  image: z.string().url("Valid image URL is required"),
+  image: z.string().url("Valid image URL is required").optional().or(z.literal("")),
 });
 
 export const updateDoctorSchema = createDoctorSchema.partial().omit({ email: true });

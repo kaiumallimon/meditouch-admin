@@ -72,7 +72,7 @@ export class DoctorsService {
       name: parsed.name,
       email: parsed.email,
       phone: parsed.phone,
-      image: parsed.image,
+      image: parsed.image || undefined,
       role: ROLES.DOCTOR,
     });
 
@@ -89,7 +89,7 @@ export class DoctorsService {
       licenseId: parsed.licenseId,
       specialization: parsed.specialization,
       visitingFee: parsed.visitingFee,
-      image: parsed.image,
+      image: parsed.image || "",
       status: "active",
       createdAt: now,
       updatedAt: now,

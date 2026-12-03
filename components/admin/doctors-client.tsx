@@ -555,10 +555,6 @@ export function DoctorsClient({
 
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!image) {
-      toast.error("Please upload a profile photo first.");
-      return;
-    }
 
     setSubmitting(true);
     try {
