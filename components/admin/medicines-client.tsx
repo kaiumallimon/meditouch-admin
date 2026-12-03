@@ -410,46 +410,6 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
 
       <StatCards variant="footer" stats={statsCards} />
 
-      {/* Category Quick-Filter Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => {
-            setCategory("all");
-            setPage(1);
-          }}
-          className={cx(
-            "shrink-0 rounded-full px-3.5 py-1.5 text-caption-1-medium transition-colors border",
-            category === "all"
-              ? "bg-accent-500 text-white border-accent-500 shadow-xs"
-              : "bg-background-secondary-default text-text-secondary border-separator-border hover:bg-background-secondary-hover hover:text-text-primary"
-          )}
-        >
-          All Categories ({data.stats.totalMedicines.toLocaleString()})
-        </button>
-        {data.facets.categories.map((cat) => {
-          const active = category === cat.label;
-          return (
-            <button
-              key={cat.label}
-              type="button"
-              onClick={() => {
-                setCategory(active ? "all" : cat.label);
-                setPage(1);
-              }}
-              className={cx(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-caption-1-medium transition-colors border",
-                active
-                  ? "bg-accent-500 text-white border-accent-500 shadow-xs"
-                  : "bg-background-secondary-default text-text-secondary border-separator-border hover:bg-background-secondary-hover hover:text-text-primary"
-              )}
-            >
-              {cat.label} ({cat.count})
-            </button>
-          );
-        })}
-      </div>
-
       {/* Storefront Controls + Product Grid */}
       <div className="w-full rounded-3xl border border-separator-border bg-background-secondary-default p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
         {/* Card Top Toolbar */}
