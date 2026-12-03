@@ -69,6 +69,7 @@ export interface AuditQueryParams {
   outcome?: AuditOutcome;
   search?: string;
   sort?: AuditSortOption;
+  tz?: string;
 }
 
 export interface AuditActivityPoint {

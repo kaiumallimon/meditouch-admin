@@ -42,6 +42,7 @@ const SAFE_GET_QUERY_PARAMS = new Set([
   "stock",
   "minPrice",
   "maxPrice",
+  "tz",
 ]);
 
 /**

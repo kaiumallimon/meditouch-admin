@@ -55,6 +55,7 @@ export const GET = withAudit(
           outcome: outRaw && VALID_OUTCOMES.has(outRaw) ? outRaw : undefined,
           sort: sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : "newest",
           search,
+          tz: sp.get("tz") || undefined,
         },
         perms
       );

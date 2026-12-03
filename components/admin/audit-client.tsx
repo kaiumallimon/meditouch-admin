@@ -94,6 +94,8 @@ export function AuditClient({
         if (targetQuery) sp.set("q", targetQuery);
         if (targetCat !== "all") sp.set("category", targetCat);
         if (targetOutcome !== "all") sp.set("outcome", targetOutcome);
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz) sp.set("tz", tz);
 
         const res = await fetch(`/api/v1/admin/audit?${sp.toString()}`, {
           signal: controller.signal,

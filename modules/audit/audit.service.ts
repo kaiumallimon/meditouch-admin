@@ -143,7 +143,7 @@ export class AuditService {
         ...params,
         search: params.search?.trim() || undefined,
       }),
-      this.repo.getStats(),
+      this.repo.getStats(params.tz),
     ]);
 
     return {

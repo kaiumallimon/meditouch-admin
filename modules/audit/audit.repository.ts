@@ -12,6 +12,30 @@ import type {
 
 const COLLECTION = "audit_logs";
 
+function resolveSafeTimeZone(tz?: string): string {
+  const candidate =
+    tz?.trim() || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: candidate });
+    return candidate;
+  } catch {
+    return "UTC";
+  }
+}
+
+function formatDateKeyInTz(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === "year")?.value ?? "1970";
+  const month = parts.find((p) => p.type === "month")?.value ?? "01";
+  const day = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${year}-${month}-${day}`;
+}
+
 function mapDoc(doc: Document): AuditLogEntity {
   const userAgent =
     typeof doc.userAgent === "string" ? doc.userAgent : undefined;
@@ -126,10 +150,13 @@ export class AuditRepository {
     };
   }
 
-  async getStats(): Promise<AuditStats> {
+  async getStats(timeZone?: string): Promise<AuditStats> {
     const db = await getDb();
     const col = db.collection(COLLECTION);
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const safeTz = resolveSafeTimeZone(timeZone);
+    const sevenDaysAgo = new Date(
+      Date.now() - 8 * 24 * 60 * 60 * 1000
+    ).toISOString();
 
     const [
       totalEvents,
@@ -148,12 +175,17 @@ export class AuditRepository {
           { $match: { timestamp: { $gte: sevenDaysAgo } } },
           {
             $group: {
-              _id: { $substr: ["$timestamp", 0, 10] }, // YYYY-MM-DD
+              _id: {
+                $dateToString: {
+                  format: "%Y-%m-%d",
+                  date: { $dateFromString: { dateString: "$timestamp" } },
+                  timezone: safeTz,
+                },
+              },
               count: { $sum: 1 },
             },
           },
           { $sort: { _id: 1 } },
-          { $limit: 7 },
         ])
         .toArray(),
       col
@@ -171,20 +203,25 @@ export class AuditRepository {
         .toArray(),
     ]);
 
-    const activityOverTime: AuditActivityPoint[] = activityRaw.map((pt) => {
-      const dateObj = new Date(`${pt._id}T00:00:00Z`);
-      const label = Number.isNaN(dateObj.getTime())
-        ? pt._id
-        : dateObj.toLocaleDateString("en-US", {
+    const countsByDay = new Map(activityRaw.map((pt) => [pt._id, pt.count]));
+    const activityOverTime: AuditActivityPoint[] = [];
+    const nowMs = Date.now();
+    for (let offset = 6; offset >= 0; offset--) {
+      const dayDate = new Date(nowMs - offset * 24 * 60 * 60 * 1000);
+      const dayKey = formatDateKeyInTz(dayDate, safeTz);
+      const labelDate = new Date(`${dayKey}T00:00:00Z`);
+      const label = Number.isNaN(labelDate.getTime())
+        ? dayKey
+        : labelDate.toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
             timeZone: "UTC",
           });
-      return {
+      activityOverTime.push({
         label,
-        value: pt.count,
-      };
-    });
+        value: countsByDay.get(dayKey) ?? 0,
+      });
+    }
 
     const eventDistribution: AuditDistributionItem[] = distributionRaw.map(
       (item) => ({

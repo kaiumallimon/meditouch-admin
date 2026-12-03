@@ -37,10 +37,13 @@ export default async function AuditPage() {
   };
 
   try {
+    const serverTz =
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     initialData = await new AuditService().listPaginated(
       {
         page: 1,
         limit: 20,
+        tz: serverTz,
       },
       getPermissionsForAdminRole(role)
     );
