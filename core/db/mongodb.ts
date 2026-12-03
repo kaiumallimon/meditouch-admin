@@ -1,8 +1,10 @@
 import { MongoClient, type Db } from "mongodb";
+import { ensureMongoIndexes } from "./indexes";
 
 declare global {
   var __mongoClientPromise: Promise<MongoClient> | undefined;
   var __mongoSyncClient: MongoClient | undefined;
+  var __mongoIndexesPromise: Promise<void> | undefined;
 }
 
 function getMongoUri(): string {
@@ -27,7 +29,15 @@ export async function getMongoClient(): Promise<MongoClient> {
 export async function getDb(): Promise<Db> {
   const client = await getMongoClient();
   const dbName = process.env.MONGODB_DB_NAME || "meditouch";
-  return client.db(dbName);
+  const db = client.db(dbName);
+  if (!globalThis.__mongoIndexesPromise) {
+    globalThis.__mongoIndexesPromise = ensureMongoIndexes(db).catch((err) => {
+      globalThis.__mongoIndexesPromise = undefined;
+      console.error("Failed to ensure MongoDB indexes:", err);
+    });
+  }
+  await globalThis.__mongoIndexesPromise;
+  return db;
 }
 
 /**

@@ -93,8 +93,9 @@ export class DoctorsRepository {
     }
 
     const col = db.collection(COLLECTION);
+    const hasFilter = Object.keys(filter).length > 0;
     const [total, docs] = await Promise.all([
-      col.countDocuments(filter),
+      hasFilter ? col.countDocuments(filter) : col.estimatedDocumentCount(),
       col
         .find(filter)
         .sort(getSortSpec(params.sort))
@@ -118,7 +119,7 @@ export class DoctorsRepository {
     const col = db.collection(COLLECTION);
     const [totalDoctors, specializationsRaw, districtsRaw, feeAgg] =
       await Promise.all([
-        col.countDocuments(),
+        col.estimatedDocumentCount(),
         col.distinct("specialization"),
         col.distinct("district"),
         col
