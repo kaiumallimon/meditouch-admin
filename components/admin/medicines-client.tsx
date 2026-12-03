@@ -1178,6 +1178,7 @@ export function MedicinesClient({
                             setEditStockCount(val);
                             setEditInStock(Number(val) > 0);
                           }}
+                          fieldClassName="dark:bg-neutral-900/90 dark:border dark:border-neutral-700"
                           className="min-w-0 flex-1"
                         />
                         <Button
@@ -1238,6 +1239,7 @@ export function MedicinesClient({
                             <Input
                               type="number"
                               value={String(up.price)}
+                              fieldClassName="dark:bg-neutral-900/90 dark:border dark:border-neutral-700"
                               onChange={(val) => {
                                 const price = Math.max(0, Number(val) || 0);
                                 setEditUnitPrices((prev) =>
@@ -1257,6 +1259,7 @@ export function MedicinesClient({
                       <Input
                         type="number"
                         value={editUnitPrice}
+                        fieldClassName="dark:bg-neutral-900/90 dark:border dark:border-neutral-700"
                         onChange={(val) => setEditUnitPrice(val)}
                       />
                     )}
@@ -1275,7 +1278,7 @@ export function MedicinesClient({
                           )
                         }
                         size="md"
-                        triggerClassName="rounded-xl h-9 px-3 justify-between"
+                        triggerClassName="rounded-xl h-9 px-3 justify-between dark:bg-neutral-900/90 dark:border-neutral-700"
                       >
                         <SelectItem id="Percentage">Percentage (%)</SelectItem>
                         <SelectItem id="Fixed">Fixed Amount (৳)</SelectItem>
@@ -1284,6 +1287,7 @@ export function MedicinesClient({
                       <Input
                         type="number"
                         value={editDiscountValue}
+                        fieldClassName="dark:bg-neutral-900/90 dark:border dark:border-neutral-700"
                         onChange={(val) => setEditDiscountValue(val)}
                         placeholder="0"
                       />
