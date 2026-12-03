@@ -12,6 +12,7 @@ import {
   RiHomeLine,
   RiLogoutBoxRLine,
   RiNurseLine,
+  RiSearchLine,
   RiSettings4Line,
   RiShieldUserLine,
   RiSideBarFill,
@@ -26,6 +27,7 @@ import { Avatar } from "@/components/base/avatar/avatar";
 import { Counter } from "@/components/base/badges/counter";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Divider } from "@/components/base/divider/divider";
+import { SearchField } from "@/components/base/search-field/search-field";
 import { toast } from "@/components/base/toast/toast";
 import { cx } from "@/utils/cx";
 
@@ -62,7 +64,15 @@ export function AdminSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [collapsedState, setCollapsed] = useState(false);
+  const [query, setQuery] = useState("");
   const collapsed = mobile ? false : collapsedState;
+  const normalizedQuery = query.trim().toLowerCase();
+  const filterItems = (items: NavItemConfig[]) =>
+    normalizedQuery
+      ? items.filter((item) =>
+          item.label.toLowerCase().includes(normalizedQuery)
+        )
+      : items;
 
   const perms = new Set(admin.permissions ?? []);
   const can = (p: AdminPermission) => perms.size === 0 || perms.has(p);
@@ -194,6 +204,17 @@ export function AdminSidebar({
     );
   }
 
+  const filteredOverview = filterItems(overviewItems);
+  const filteredStaff = filterItems(staffItems);
+  const filteredAccess = filterItems(accessItems);
+  const showSettings =
+    !normalizedQuery || "settings".includes(normalizedQuery);
+  const hasAnyResults =
+    filteredOverview.length > 0 ||
+    filteredStaff.length > 0 ||
+    filteredAccess.length > 0 ||
+    showSettings;
+
   return (
     <aside
       className={cx(
@@ -201,7 +222,7 @@ export function AdminSidebar({
         collapsed ? "w-[60px]" : "w-[260px]"
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
         <div
           className={cx(
             "flex items-center",
@@ -237,41 +258,74 @@ export function AdminSidebar({
           )}
         </div>
 
+        {collapsed ? (
+          <button
+            type="button"
+            aria-label="Expand sidebar to search"
+            title="Search navigation"
+            onClick={() => setCollapsed(false)}
+            className="flex size-9 items-center justify-center rounded-full bg-background-tertiary-default text-foreground-icon-secondary hover:bg-background-tertiary-hover transition-colors"
+          >
+            <RiSearchLine className="size-4" aria-hidden />
+          </button>
+        ) : (
+          <SearchField
+            aria-label="Search navigation"
+            placeholder="Search menu..."
+            value={query}
+            onChange={setQuery}
+            size="small"
+            shape="pill"
+          />
+        )}
+
         <div className="slim-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-          <div className="flex flex-col gap-1">
-            {!collapsed && (
-              <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                Operations
-              </span>
-            )}
-            {overviewItems.map(renderNavRow)}
-          </div>
-
-          {staffItems.length > 0 && (
+          {!hasAnyResults && !collapsed ? (
+            <p className="px-2 py-4 text-center text-body-regular text-text-tertiary">
+              No matching pages
+            </p>
+          ) : (
             <>
-              <Divider />
-              <div className="flex flex-col gap-1">
-                {!collapsed && (
-                  <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                    Staff &amp; Onboarding
-                  </span>
-                )}
-                {staffItems.map(renderNavRow)}
-              </div>
-            </>
-          )}
+              {filteredOverview.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  {!collapsed && (
+                    <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                      Operations
+                    </span>
+                  )}
+                  {filteredOverview.map(renderNavRow)}
+                </div>
+              )}
 
-          {accessItems.length > 0 && (
-            <>
-              <Divider />
-              <div className="flex flex-col gap-1">
-                {!collapsed && (
-                  <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                    Access Control
-                  </span>
-                )}
-                {accessItems.map(renderNavRow)}
-              </div>
+              {filteredStaff.length > 0 && (
+                <>
+                  {filteredOverview.length > 0 && <Divider />}
+                  <div className="flex flex-col gap-1">
+                    {!collapsed && (
+                      <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                        Staff &amp; Onboarding
+                      </span>
+                    )}
+                    {filteredStaff.map(renderNavRow)}
+                  </div>
+                </>
+              )}
+
+              {filteredAccess.length > 0 && (
+                <>
+                  {(filteredOverview.length > 0 || filteredStaff.length > 0) && (
+                    <Divider />
+                  )}
+                  <div className="flex flex-col gap-1">
+                    {!collapsed && (
+                      <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                        Access Control
+                      </span>
+                    )}
+                    {filteredAccess.map(renderNavRow)}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
@@ -284,21 +338,23 @@ export function AdminSidebar({
           <ThemeToggle appearance="sidebar-segmented" />
         )}
 
-        <Link
-          href="/settings"
-          onClick={onNavigate}
-          title={collapsed ? "Settings" : undefined}
-          className={cx(
-            "flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors",
-            collapsed ? "w-9 justify-center px-0" : "w-full",
-            pathname === "/settings"
-              ? "bg-accent-500/15 text-accent-500 font-semibold"
-              : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
-          )}
-        >
-          <RiSettings4Line className="size-5 shrink-0" aria-hidden />
-          {!collapsed && <span className="text-body-medium">Settings</span>}
-        </Link>
+        {showSettings && (
+          <Link
+            href="/settings"
+            onClick={onNavigate}
+            title={collapsed ? "Settings" : undefined}
+            className={cx(
+              "flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors",
+              collapsed ? "w-9 justify-center px-0" : "w-full",
+              pathname === "/settings"
+                ? "bg-accent-500/15 text-accent-500 font-semibold"
+                : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
+            )}
+          >
+            <RiSettings4Line className="size-5 shrink-0" aria-hidden />
+            {!collapsed && <span className="text-body-medium">Settings</span>}
+          </Link>
+        )}
 
         <div
           className={cx(
