@@ -1,5 +1,5 @@
 import { ObjectId, type Document, type Sort } from "mongodb";
-import { getDb } from "@/core/db/mongodb";
+import { getDb, runWithTransaction } from "@/core/db/mongodb";
 import { AppError } from "@/core/http/response";
 import type {
   DoctorEntity,
@@ -272,8 +272,51 @@ export class DoctorsRepository {
 
   async delete(id: string): Promise<boolean> {
     if (!ObjectId.isValid(id)) return false;
-    const db = await getDb();
-    const res = await db.collection(COLLECTION).deleteOne({ _id: new ObjectId(id) });
-    return res.deletedCount === 1;
+
+    return runWithTransaction(async (db, session) => {
+      const opts = session ? { session } : undefined;
+      const doctor = await db
+        .collection(COLLECTION)
+        .findOne({ _id: new ObjectId(id) }, opts);
+      if (!doctor) return false;
+
+      const delRes = await db
+        .collection(COLLECTION)
+        .deleteOne({ _id: new ObjectId(id) }, opts);
+
+      const userId =
+        typeof doctor.userId === "string" ? doctor.userId : undefined;
+      const email =
+        typeof doctor.email === "string"
+          ? doctor.email.toLowerCase()
+          : undefined;
+
+      if (userId) {
+        const userIdOrObj = ObjectId.isValid(userId)
+          ? { $or: [{ userId }, { userId: new ObjectId(userId) }] }
+          : { userId };
+        const userFilter = ObjectId.isValid(userId)
+          ? { $or: [{ _id: new ObjectId(userId) }, { id: userId }] }
+          : { id: userId };
+
+        await Promise.all([
+          db.collection("session").deleteMany(userIdOrObj, opts),
+          db.collection("account").deleteMany(userIdOrObj, opts),
+          db.collection("user").deleteOne(userFilter, opts),
+        ]);
+      } else if (email) {
+        const userDoc = await db.collection("user").findOne({ email }, opts);
+        if (userDoc) {
+          const uid = userDoc.id ? String(userDoc.id) : userDoc._id.toString();
+          await Promise.all([
+            db.collection("session").deleteMany({ userId: uid }, opts),
+            db.collection("account").deleteMany({ userId: uid }, opts),
+            db.collection("user").deleteOne({ _id: userDoc._id }, opts),
+          ]);
+        }
+      }
+
+      return delRes.deletedCount === 1;
+    });
   }
 }

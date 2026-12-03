@@ -1,4 +1,4 @@
-import { MongoClient, type Db } from "mongodb";
+import { MongoClient, type ClientSession, type Db } from "mongodb";
 import { ensureMongoIndexes } from "./indexes";
 
 declare global {
@@ -38,6 +38,37 @@ export async function getDb(): Promise<Db> {
   }
   await globalThis.__mongoIndexesPromise;
   return db;
+}
+
+/**
+ * Executes `fn` inside a MongoDB ACID transaction when supported (replica set /
+ * Atlas), falling back to non-transactional execution on standalone servers.
+ */
+export async function runWithTransaction<T>(
+  fn: (db: Db, session?: ClientSession) => Promise<T>
+): Promise<T> {
+  const client = await getMongoClient();
+  const db = await getDb();
+  const session = client.startSession();
+  try {
+    let result!: T;
+    await session.withTransaction(async () => {
+      result = await fn(db, session);
+    });
+    return result;
+  } catch (err: unknown) {
+    const code = (err as { code?: number })?.code;
+    const msg = err instanceof Error ? err.message : "";
+    if (
+      code === 20 ||
+      msg.includes("Transaction numbers are only allowed on a replica set")
+    ) {
+      return fn(db, undefined);
+    }
+    throw err;
+  } finally {
+    await session.endSession();
+  }
 }
 
 /**

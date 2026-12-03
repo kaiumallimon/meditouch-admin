@@ -1,5 +1,5 @@
 import { ObjectId, type Document, type Sort } from "mongodb";
-import { getDb } from "@/core/db/mongodb";
+import { getDb, runWithTransaction } from "@/core/db/mongodb";
 import { AppError } from "@/core/http/response";
 import { resolveAdminRole } from "@/core/rbac/permissions";
 import { ROLES, type AdminRole, type AppRole } from "@/core/rbac/roles";
@@ -322,16 +322,38 @@ export class UsersRepository {
   }
 
   async deleteUserAndSessions(id: string): Promise<boolean> {
-    const db = await getDb();
-    const user = await this.findById(id);
-    if (!user) return false;
+    return runWithTransaction(async (db, session) => {
+      const opts = session ? { session } : undefined;
+      const doc = await db
+        .collection(COLLECTION)
+        .findOne(buildIdFilter(id), opts);
+      if (!doc) return false;
 
-    await Promise.all([
-      db.collection("session").deleteMany({ userId: user.id }),
-      db.collection("account").deleteMany({ userId: user.id }),
-    ]);
+      const user = mapUser(doc);
+      const userIdFilter = ObjectId.isValid(user.id)
+        ? { $or: [{ userId: user.id }, { userId: new ObjectId(user.id) }] }
+        : { userId: user.id };
 
-    const res = await db.collection(COLLECTION).deleteOne(buildIdFilter(id));
-    return res.deletedCount === 1;
+      await Promise.all([
+        db.collection("session").deleteMany(userIdFilter, opts),
+        db.collection("account").deleteMany(userIdFilter, opts),
+        db
+          .collection("doctors")
+          .deleteMany(
+            {
+              $or: [
+                { userId: user.id },
+                ...(user.email ? [{ email: user.email.toLowerCase() }] : []),
+              ],
+            },
+            opts
+          ),
+      ]);
+
+      const res = await db
+        .collection(COLLECTION)
+        .deleteOne(buildIdFilter(id), opts);
+      return res.deletedCount === 1;
+    });
   }
 }
