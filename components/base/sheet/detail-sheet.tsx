@@ -14,6 +14,7 @@ export interface DetailSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  headerClassName?: string;
 }
 
 /**
@@ -30,6 +31,7 @@ export function DetailSheet({
   children,
   footer,
   className,
+  headerClassName,
 }: DetailSheetProps) {
   useEffect(() => {
     if (!isOpen) return;
@@ -63,7 +65,12 @@ export function DetailSheet({
           className
         )}
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-separator-border bg-background-secondary-default px-6 py-4">
+        <div
+          className={cx(
+            "sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-separator-border bg-background-secondary-default px-6 py-4",
+            headerClassName
+          )}
+        >
           <div className="min-w-0 space-y-1">
             <h2 className="truncate font-[family-name:var(--font-bricolage)] text-title-2-semibold text-text-primary">
               {title}
