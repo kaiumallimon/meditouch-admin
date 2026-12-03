@@ -590,7 +590,7 @@ export function MedicinesClient({
         </div>
 
         {/* Secondary Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-separator-border/70">
+        <div className="flex flex-wrap items-center gap-2 pt-3.5 border-t border-separator-border/70">
           <Select
             aria-label="Filter by dosage form"
             selectedKey={dosageForm}
