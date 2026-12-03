@@ -10,13 +10,34 @@ import {
   type CreateDoctorInput,
   type UpdateDoctorInput,
 } from "./doctors.schema";
-import type { DoctorEntity } from "./doctors.types";
+import type {
+  DoctorEntity,
+  DoctorQueryParams,
+  PaginatedDoctorsResult,
+} from "./doctors.types";
 
 export class DoctorsService {
   constructor(private readonly repo = new DoctorsRepository()) {}
 
   async listDoctors(search?: string): Promise<DoctorEntity[]> {
     return this.repo.findAll(search?.trim());
+  }
+
+  async listPaginated(
+    params: DoctorQueryParams
+  ): Promise<PaginatedDoctorsResult> {
+    const [pageResult, stats] = await Promise.all([
+      this.repo.findPaginated({
+        ...params,
+        search: params.search?.trim(),
+      }),
+      this.repo.getStats(),
+    ]);
+
+    return {
+      ...pageResult,
+      stats,
+    };
   }
 
   async getDoctor(id: string): Promise<DoctorEntity> {

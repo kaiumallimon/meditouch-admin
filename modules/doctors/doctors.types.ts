@@ -21,3 +21,34 @@ export interface DoctorEntity {
   createdAt: string;
   updatedAt: string;
 }
+
+export type DoctorSortOption =
+  | "newest"
+  | "name_asc"
+  | "fee_asc"
+  | "fee_desc";
+
+export interface DoctorQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  specialization?: string;
+  sort?: DoctorSortOption;
+}
+
+export interface DoctorStats {
+  totalDoctors: number;
+  specializationsCount: number;
+  avgFee: number;
+  districtsCount: number;
+  specializations: string[];
+}
+
+export interface PaginatedDoctorsResult {
+  items: DoctorEntity[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: DoctorStats;
+}

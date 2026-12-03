@@ -96,9 +96,6 @@ export function AdminSidebar({
   ];
 
   const staffItems: NavItemConfig[] = [
-    ...(can(ADMIN_PERMISSIONS.DOCTORS_WRITE)
-      ? [{ label: "Register Doctor", href: "/doctors/new", icon: RiUserAddLine }]
-      : []),
     ...(can(ADMIN_PERMISSIONS.DOCTORS_READ)
       ? [{ label: "Doctors", href: "/doctors", icon: RiStethoscopeLine }]
       : []),

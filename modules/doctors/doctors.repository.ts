@@ -1,6 +1,11 @@
-import { ObjectId, type Document } from "mongodb";
+import { ObjectId, type Document, type Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
-import type { DoctorEntity } from "./doctors.types";
+import type {
+  DoctorEntity,
+  DoctorQueryParams,
+  DoctorSortOption,
+  DoctorStats,
+} from "./doctors.types";
 import type { UpdateDoctorInput } from "./doctors.schema";
 
 const COLLECTION = "doctors";
@@ -25,6 +30,20 @@ function mapDoc(doc: Document): DoctorEntity {
   };
 }
 
+function getSortSpec(sort?: DoctorSortOption): Sort {
+  switch (sort) {
+    case "name_asc":
+      return { name: 1 };
+    case "fee_asc":
+      return { visitingFee: 1 };
+    case "fee_desc":
+      return { visitingFee: -1 };
+    case "newest":
+    default:
+      return { createdAt: -1 };
+  }
+}
+
 export class DoctorsRepository {
   async findAll(search?: string): Promise<DoctorEntity[]> {
     const db = await getDb();
@@ -45,6 +64,83 @@ export class DoctorsRepository {
       .sort({ createdAt: -1 })
       .toArray();
     return docs.map(mapDoc);
+  }
+
+  async findPaginated(params: DoctorQueryParams): Promise<{
+    items: DoctorEntity[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const db = await getDb();
+    const page = Math.max(1, Math.floor(params.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(params.limit ?? 10)));
+
+    const filter: Record<string, unknown> = {};
+    if (params.search) {
+      filter.$or = [
+        { name: { $regex: params.search, $options: "i" } },
+        { email: { $regex: params.search, $options: "i" } },
+        { specialization: { $regex: params.search, $options: "i" } },
+        { district: { $regex: params.search, $options: "i" } },
+        { licenseId: { $regex: params.search, $options: "i" } },
+      ];
+    }
+    if (params.specialization && params.specialization !== "all") {
+      filter.specialization = params.specialization;
+    }
+
+    const col = db.collection(COLLECTION);
+    const [total, docs] = await Promise.all([
+      col.countDocuments(filter),
+      col
+        .find(filter)
+        .sort(getSortSpec(params.sort))
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    return {
+      items: docs.map(mapDoc),
+      total,
+      page,
+      limit,
+      totalPages,
+    };
+  }
+
+  async getStats(): Promise<DoctorStats> {
+    const db = await getDb();
+    const col = db.collection(COLLECTION);
+    const [totalDoctors, specializationsRaw, districtsRaw, feeAgg] =
+      await Promise.all([
+        col.countDocuments(),
+        col.distinct("specialization"),
+        col.distinct("district"),
+        col
+          .aggregate<{ avgFee: number }>([
+            { $group: { _id: null, avgFee: { $avg: "$visitingFee" } } },
+          ])
+          .toArray(),
+      ]);
+
+    const specializations = (specializationsRaw as string[])
+      .filter((s) => typeof s === "string" && s.trim().length > 0)
+      .sort((a, b) => a.localeCompare(b));
+    const districtsCount = (districtsRaw as string[]).filter(
+      (d) => typeof d === "string" && d.trim().length > 0
+    ).length;
+
+    return {
+      totalDoctors,
+      specializationsCount: specializations.length,
+      avgFee: Math.round(feeAgg[0]?.avgFee ?? 0),
+      districtsCount,
+      specializations,
+    };
   }
 
   async findById(id: string): Promise<DoctorEntity | null> {
