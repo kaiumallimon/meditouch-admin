@@ -63,38 +63,38 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#5C05AE]/10 via-background to-[#FF9500]/10 p-4">
-      <Card className="w-full max-w-md shadow-lg border-primary/15">
-        <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#5C05AE]/15 via-background to-[#FF9500]/10 p-6">
+      <Card className="w-full max-w-[440px] shadow-2xl border-primary/20 [--card-spacing:--spacing(6)]">
+        <CardHeader className="space-y-3 text-center pb-2">
+          <div className="mx-auto flex items-center justify-center py-1">
             <Image
               src="/images/logo2.png"
               alt="MediTouch Logo"
-              width={160}
-              height={48}
+              width={170}
+              height={52}
               className="object-contain"
               priority
             />
           </div>
-          <CardTitle className="text-2xl font-bold text-primary">
+          <CardTitle className="text-2xl font-bold tracking-tight text-primary">
             Admin Portal
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-sm leading-relaxed">
             Restricted to authorized MediTouch administrators. Patient and
             doctor accounts are forbidden on this portal.
           </CardDescription>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="pt-2">
           {errorMsg && (
-            <Alert variant="destructive" className="mb-4">
+            <Alert variant="destructive" className="mb-5">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Access Denied</AlertTitle>
               <AlertDescription>{errorMsg}</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="email">Admin Email</Label>
               <Input
@@ -105,6 +105,7 @@ export default function AdminLoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
+                className="h-10 px-3"
               />
             </div>
 
@@ -118,10 +119,16 @@ export default function AdminLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 autoComplete="current-password"
+                className="h-10 px-3"
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full h-10 mt-2 font-semibold"
+              disabled={loading}
+            >
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
