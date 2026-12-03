@@ -237,8 +237,8 @@ export function AdminSidebar({
           shape="pill"
         />
 
-        <div className="relative min-h-0 flex-1">
-          <div className="slim-scrollbar flex h-full flex-col gap-3 overflow-y-auto pr-1 pb-8">
+        <div className="relative min-h-0 flex-1 -mt-2">
+          <div className="slim-scrollbar flex h-full flex-col gap-3 overflow-y-auto pr-1 pt-4 pb-8">
             {!hasAnyResults ? (
               <p className="px-2 py-4 text-center text-body-regular text-text-tertiary">
                 No matching pages
@@ -282,6 +282,10 @@ export function AdminSidebar({
               </>
             )}
           </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-linear-to-b from-background-secondary-default via-background-secondary-default/80 to-transparent"
+          />
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-background-secondary-default via-background-secondary-default/80 to-transparent"
