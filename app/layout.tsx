@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
-import Script from "next/script";
+import { ThemeInit } from "@/components/application/theme/theme-init";
 import { Toaster } from "@/components/base/toast/toast";
 import "@/styles/globals.css";
 
@@ -23,15 +23,6 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitScript = `
-  (function() {
-    try {
-      var t = localStorage.getItem('boardui:theme');
-      if (t === 'dark') document.documentElement.classList.add('dark');
-    } catch (e) {}
-  })();
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -44,9 +35,7 @@ export default function RootLayout({
       className={`${inter.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Script id="theme-init" strategy="beforeInteractive">
-          {themeInitScript}
-        </Script>
+        <ThemeInit />
         {children}
         <Toaster position="top-right" />
       </body>
