@@ -1,29 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, MapPin, Search, ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
-import type { EmergencyEntity } from "@/modules/emergencies/emergencies.types";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+  RiAlarmWarningLine,
+  RiCheckboxCircleLine,
+  RiMapPinLine,
+} from "@remixicon/react";
+import type { EmergencyEntity } from "@/modules/emergencies/emergencies.types";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import {
+  Modal,
+  ModalBody,
+  ModalHeader,
+} from "@/components/base/modal/modal";
+import { SearchField } from "@/components/base/search-field/search-field";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
+  TableColumn,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/base/table/table";
+import { toast } from "@/components/base/toast/toast";
 
 export function EmergenciesClient({
   initialItems,
@@ -74,136 +75,125 @@ export function EmergenciesClient({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <ShieldAlert className="h-6 w-6 text-destructive" />
+          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+            <RiAlarmWarningLine className="size-6 text-text-error-primary" />
             Emergency Requests
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-regular text-text-secondary">
             Monitor incoming emergency requests, inspect locations, and mark
             resolved cases.
           </p>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by user, service, status..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchField
+          aria-label="Search emergencies"
+          placeholder="Search by user, service, status..."
+          value={search}
+          onChange={setSearch}
+          className="w-full sm:w-72"
+        />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            All Requests ({filtered.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Patient</TableHead>
-                <TableHead>Service</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Requested</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="text-center py-8 text-muted-foreground"
-                  >
-                    No emergency requests found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9">
-                          <AvatarImage src={item.userImage || undefined} />
-                          <AvatarFallback>
-                            {item.userName.slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="font-medium">{item.userName}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {item.userEmail}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-medium">{item.service}</TableCell>
-                    <TableCell className="text-sm">
-                      {item.userPhone || "N/A"}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {new Date(item.requestTime).toLocaleString()}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          item.status === "done" ? "secondary" : "destructive"
-                        }
-                      >
-                        {item.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setMapTarget(item)}
-                      >
-                        <MapPin className="h-3.5 w-3.5 mr-1" />
-                        Map
-                      </Button>
-                      {item.status === "pending" && (
-                        <Button
-                          size="sm"
-                          disabled={updatingId === item.id}
-                          onClick={() => handleMarkDone(item.id)}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                          Mark Done
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
+        <div className="mb-3 px-2 text-title-2-semibold text-text-primary">
+          All Requests ({filtered.length})
+        </div>
 
-      <Dialog
-        open={Boolean(mapTarget)}
+        <Table aria-label="Emergency requests table" size="sm">
+          <TableHeader>
+            <TableColumn isRowHeader>Patient</TableColumn>
+            <TableColumn>Service</TableColumn>
+            <TableColumn>Contact</TableColumn>
+            <TableColumn>Requested</TableColumn>
+            <TableColumn>Status</TableColumn>
+            <TableColumn>Actions</TableColumn>
+          </TableHeader>
+          <TableBody
+            items={filtered}
+            renderEmptyState={() => (
+              <div className="py-8 text-center text-body-regular text-text-tertiary">
+                No emergency requests found.
+              </div>
+            )}
+          >
+            {(item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Avatar
+                      size="sm"
+                      src={item.userImage || undefined}
+                      initials={item.userName.slice(0, 2).toUpperCase()}
+                    />
+                    <div>
+                      <div className="text-body-medium text-text-primary">
+                        {item.userName}
+                      </div>
+                      <div className="text-caption-1-regular text-text-tertiary">
+                        {item.userEmail}
+                      </div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>{item.service}</TableCell>
+                <TableCell>{item.userPhone || "N/A"}</TableCell>
+                <TableCell>
+                  {new Date(item.requestTime).toLocaleString()}
+                </TableCell>
+                <TableCell>
+                  <Chip
+                    color={item.status === "done" ? "lime" : "rose"}
+                    variant="subtle"
+                  >
+                    {item.status}
+                  </Chip>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      leadingIcon={RiMapPinLine}
+                      className="rounded-full"
+                      onClick={() => setMapTarget(item)}
+                    >
+                      Map
+                    </Button>
+                    {item.status === "pending" && (
+                      <Button
+                        variant="primary"
+                        size="small"
+                        leadingIcon={RiCheckboxCircleLine}
+                        disabled={updatingId === item.id}
+                        className="rounded-full"
+                        onClick={() => handleMarkDone(item.id)}
+                      >
+                        Mark Done
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Modal
+        isOpen={Boolean(mapTarget)}
         onOpenChange={(open) => !open && setMapTarget(null)}
+        size="lg"
+        isDismissable
       >
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              Emergency Location — {mapTarget?.userName}
-            </DialogTitle>
-            <DialogDescription>
-              Coordinates: {mapTarget?.location.lat}, {mapTarget?.location.lng}
-              {mapTarget?.location.address
-                ? ` • ${mapTarget.location.address}`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
+        <ModalHeader
+          title={`Emergency Location — ${mapTarget?.userName ?? ""}`}
+          description={`Coordinates: ${mapTarget?.location.lat}, ${mapTarget?.location.lng}${
+            mapTarget?.location.address ? ` • ${mapTarget.location.address}` : ""
+          }`}
+        />
+        <ModalBody>
           {mapTarget && (
-            <div className="w-full h-[380px] rounded-md overflow-hidden border">
+            <div className="w-full h-[380px] rounded-2xl overflow-hidden border border-separator-border">
               <iframe
                 title="Emergency Location Map"
                 className="w-full h-full border-0"
@@ -217,8 +207,8 @@ export function EmergenciesClient({
               />
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </ModalBody>
+      </Modal>
     </div>
   );
 }

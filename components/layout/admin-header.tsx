@@ -1,8 +1,12 @@
 "use client";
 
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { RiMenuLine } from "@remixicon/react";
+import { ThemeToggle } from "@/components/application/theme/theme-toggle";
+import { Chip } from "@/components/base/badges/chip";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Modal, ModalBody } from "@/components/base/modal/modal";
+import { AdminSidebar } from "@/components/layout/admin-sidebar";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -11,23 +15,58 @@ function getGreeting(): string {
   return "Good Evening";
 }
 
-export function AdminHeader({ adminName }: { adminName: string }) {
-  return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b bg-background/95 backdrop-blur px-4">
-      <div className="flex items-center gap-2">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-2 h-4" />
-        <span className="text-sm font-medium text-muted-foreground">
-          {getGreeting()},{" "}
-          <span className="text-foreground font-semibold">{adminName}</span>
-        </span>
-      </div>
+export function AdminHeader({
+  admin,
+  pendingEmergencies,
+}: {
+  admin: { name: string; email: string; image?: string | null };
+  pendingEmergencies: number;
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-      <div className="flex items-center gap-2">
-        <Badge variant="secondary" className="hidden sm:inline-flex">
-          Admin RBAC
-        </Badge>
-      </div>
-    </header>
+  return (
+    <>
+      <header className="flex h-14 shrink-0 items-center justify-between rounded-2xl border border-separator-border bg-background-secondary-default px-4">
+        <div className="flex items-center gap-3">
+          <div className="lg:hidden">
+            <IconButton
+              icon={RiMenuLine}
+              size="small"
+              aria-label="Open navigation"
+              onClick={() => setMobileOpen(true)}
+            />
+          </div>
+          <span className="text-body-regular text-text-secondary">
+            {getGreeting()},{" "}
+            <span className="text-body-medium text-text-primary font-semibold">
+              {admin.name}
+            </span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Chip color="purple" variant="subtle" className="hidden sm:inline-flex">
+            Admin RBAC
+          </Chip>
+          <ThemeToggle appearance="segmented" size="small" />
+        </div>
+      </header>
+
+      <Modal
+        isOpen={mobileOpen}
+        onOpenChange={setMobileOpen}
+        size="sm"
+        isDismissable
+      >
+        <ModalBody className="p-2">
+          <AdminSidebar
+            admin={admin}
+            pendingEmergencies={pendingEmergencies}
+            mobile
+            onNavigate={() => setMobileOpen(false)}
+          />
+        </ModalBody>
+      </Modal>
+    </>
   );
 }

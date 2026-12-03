@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminServerSession } from "@/core/rbac/guard";
 import { EmergenciesRepository } from "@/modules/emergencies/emergencies.repository";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { AdminHeader } from "@/components/layout/admin-header";
 
@@ -25,12 +24,17 @@ export default async function DashboardLayout({
   }
 
   return (
-    <SidebarProvider>
-      <AdminSidebar admin={admin} pendingEmergencies={pendingEmergencies} />
-      <SidebarInset>
-        <AdminHeader adminName={admin.name} />
-        <main className="flex-1 p-6 space-y-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex h-screen w-full gap-4 overflow-hidden bg-background-full p-4">
+      <div className="hidden lg:block h-full">
+        <AdminSidebar admin={admin} pendingEmergencies={pendingEmergencies} />
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden">
+        <AdminHeader admin={admin} pendingEmergencies={pendingEmergencies} />
+        <main className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-6">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }

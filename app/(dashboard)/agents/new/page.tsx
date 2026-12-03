@@ -2,19 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, UserPlus } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { RiUserAddLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 export default function AddAgentPage() {
@@ -77,104 +70,95 @@ export default function AddAgentPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-          <UserPlus className="h-6 w-6 text-primary" />
+        <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+          <RiUserAddLine className="size-6 text-accent-500" />
           Add an Agent
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-regular text-text-secondary">
           Provisions a Better Auth account and creates an agent record in
           MongoDB.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Agent Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <ImageUploadField
-              folder="agents"
-              value={image}
-              onChange={setImage}
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <ImageUploadField
+            folder="agents"
+            value={image}
+            onChange={setImage}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Name"
+              value={name}
+              onChange={setName}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
             />
+            <Input
+              label="Email"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Phone"
+              value={phone}
+              onChange={setPhone}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Address / District"
+              value={address}
+              onChange={setAddress}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Date of Birth"
+              type="date"
+              value={dob}
+              onChange={setDob}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Select
+              label="Gender"
+              selectedKey={gender}
+              onSelectionChange={(k) =>
+                setGender((String(k) as "Male" | "Female" | "Other") || "Male")
+              }
+              className="w-full"
+              triggerClassName="w-full rounded-full h-10 px-4 justify-between"
+            >
+              <SelectItem id="Male">Male</SelectItem>
+              <SelectItem id="Female">Female</SelectItem>
+              <SelectItem id="Other">Other</SelectItem>
+            </Select>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Name</Label>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Phone</Label>
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Address / District</Label>
-                <Input
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Date of Birth</Label>
-                <Input
-                  type="date"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Gender</Label>
-                <Select
-                  value={gender}
-                  onValueChange={(v) =>
-                    setGender((v as "Male" | "Female" | "Other") || "Male")
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Female">Female</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Registering Agent...
-                </>
-              ) : (
-                "Register Agent"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <Button
+            type="submit"
+            variant="primary"
+            size="medium"
+            disabled={loading}
+            className="w-full rounded-full h-11"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner size="sm" />
+                Registering Agent...
+              </span>
+            ) : (
+              "Register Agent"
+            )}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

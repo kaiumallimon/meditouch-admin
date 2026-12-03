@@ -1,23 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Activity, Plus, Search, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { RiAddLine, RiDeleteBinLine, RiHeartPulseLine } from "@remixicon/react";
 import type { EmergencyDoctorEntity } from "@/modules/emergency-doctors/emergency-doctors.types";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { SearchField } from "@/components/base/search-field/search-field";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
+  TableColumn,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/base/table/table";
+import { toast } from "@/components/base/toast/toast";
 
 export function EmergencyDoctorsClient({
   initialItems,
@@ -59,101 +58,96 @@ export function EmergencyDoctorsClient({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Activity className="h-6 w-6 text-primary" />
+          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+            <RiHeartPulseLine className="size-6 text-accent-500" />
             Emergency Doctors
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-regular text-text-secondary">
             Manage on-call emergency doctors across partner hospitals.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search emergency doctors..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <Button render={<Link href="/emergency-doctors/new" />}>
-            <Plus className="h-4 w-4 mr-1" />
+          <SearchField
+            aria-label="Search emergency doctors"
+            placeholder="Search emergency doctors..."
+            value={search}
+            onChange={setSearch}
+            className="w-full sm:w-64"
+          />
+          <ButtonLink
+            href="/emergency-doctors/new"
+            variant="primary"
+            size="medium"
+            leadingIcon={RiAddLine}
+            className="rounded-full px-4"
+          >
             Add
-          </Button>
+          </ButtonLink>
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            Emergency Doctors ({filtered.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Doctor</TableHead>
-                <TableHead>Specialization</TableHead>
-                <TableHead>Hospital</TableHead>
-                <TableHead>District</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center py-8 text-muted-foreground"
-                  >
-                    No emergency doctors found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((doc) => (
-                  <TableRow key={doc.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9">
-                          <AvatarImage src={doc.image || undefined} />
-                          <AvatarFallback>
-                            {doc.name.slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="font-medium">{doc.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {doc.email} • {doc.phone}
-                          </div>
-                        </div>
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
+        <div className="mb-3 px-2 text-title-2-semibold text-text-primary">
+          Emergency Doctors ({filtered.length})
+        </div>
+
+        <Table aria-label="Emergency doctors table" size="sm">
+          <TableHeader>
+            <TableColumn isRowHeader>Doctor</TableColumn>
+            <TableColumn>Specialization</TableColumn>
+            <TableColumn>Hospital</TableColumn>
+            <TableColumn>District</TableColumn>
+            <TableColumn>Action</TableColumn>
+          </TableHeader>
+          <TableBody
+            items={filtered}
+            renderEmptyState={() => (
+              <div className="py-8 text-center text-body-regular text-text-tertiary">
+                No emergency doctors found.
+              </div>
+            )}
+          >
+            {(doc) => (
+              <TableRow key={doc.id}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Avatar
+                      size="sm"
+                      src={doc.image || undefined}
+                      initials={doc.name.slice(0, 2).toUpperCase()}
+                    />
+                    <div>
+                      <div className="text-body-medium text-text-primary">
+                        {doc.name}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{doc.specialization}</Badge>
-                    </TableCell>
-                    <TableCell>{doc.hospital}</TableCell>
-                    <TableCell>{doc.district}</TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={deletingId === doc.id}
-                        onClick={() => handleDelete(doc.id)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                      <div className="text-caption-1-regular text-text-tertiary">
+                        {doc.email} • {doc.phone}
+                      </div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Chip color="purple" variant="subtle">
+                    {doc.specialization}
+                  </Chip>
+                </TableCell>
+                <TableCell>{doc.hospital}</TableCell>
+                <TableCell>{doc.district}</TableCell>
+                <TableCell>
+                  <IconButton
+                    icon={RiDeleteBinLine}
+                    size="small"
+                    aria-label="Remove emergency doctor"
+                    disabled={deletingId === doc.id}
+                    onClick={() => handleDelete(doc.id)}
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

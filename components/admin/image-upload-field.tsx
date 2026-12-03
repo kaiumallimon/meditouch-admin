@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Upload, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { RiUploadCloud2Line } from "@remixicon/react";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Label } from "@/components/base/input/label";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { toast } from "@/components/base/toast/toast";
 
 interface ImageUploadFieldProps {
   folder: "doctors" | "emergency-doctors" | "nurses" | "agents";
@@ -60,29 +59,29 @@ export function ImageUploadField({
     <div className="space-y-2">
       <Label>{label}</Label>
       <div className="flex items-center gap-4">
-        <Avatar className="h-16 w-16 border">
-          <AvatarImage src={value || undefined} alt="Preview" />
-          <AvatarFallback className="bg-secondary text-secondary-foreground">
-            <Upload className="h-5 w-5" />
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex-1 space-y-2">
-          <div className="flex items-center gap-2">
-            <Input
+        <Avatar
+          size="lg"
+          src={value || undefined}
+          initials="UP"
+        />
+        <div className="flex-1 space-y-1.5">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-separator-border bg-background-tertiary-default px-4 py-2 text-body-medium text-text-primary hover:bg-background-tertiary-hover transition-colors">
+            {uploading ? (
+              <Spinner size="sm" />
+            ) : (
+              <RiUploadCloud2Line className="size-4 text-foreground-icon-secondary" />
+            )}
+            <span>{uploading ? "Uploading to R2..." : "Choose image"}</span>
+            <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               disabled={uploading}
               onChange={handleFileChange}
-              className="cursor-pointer"
+              className="sr-only"
             />
-            {uploading && (
-              <Button type="button" variant="outline" size="icon" disabled>
-                <Loader2 className="h-4 w-4 animate-spin" />
-              </Button>
-            )}
-          </div>
+          </label>
           {value && (
-            <p className="text-xs text-muted-foreground truncate max-w-md">
+            <p className="text-caption-1-regular text-text-tertiary truncate max-w-md">
               CDN URL: {value}
             </p>
           )}

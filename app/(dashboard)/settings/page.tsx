@@ -1,12 +1,6 @@
 import { getAdminServerSession } from "@/core/rbac/guard";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Chip } from "@/components/base/badges/chip";
+import { Divider } from "@/components/base/divider/divider";
 
 export const dynamic = "force-dynamic";
 
@@ -16,57 +10,75 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-title-1-semibold text-text-primary">Settings</h1>
+        <p className="text-body-regular text-text-secondary">
           Administrator session &amp; platform configuration overview.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Active Admin Account</CardTitle>
-          <CardDescription>
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6 space-y-4">
+        <div>
+          <h2 className="text-title-2-semibold text-text-primary">
+            Active Admin Account
+          </h2>
+          <p className="text-body-regular text-text-secondary">
             Authenticated via Better Auth with strict web_admin RBAC.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
+          </p>
+        </div>
+        <Divider />
+        <div className="space-y-3 text-body-regular">
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Name</span>
-            <span className="font-medium">{admin?.name}</span>
+            <span className="text-text-secondary">Name</span>
+            <span className="text-body-medium text-text-primary">
+              {admin?.name}
+            </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Email</span>
-            <span className="font-medium">{admin?.email}</span>
+            <span className="text-text-secondary">Email</span>
+            <span className="text-body-medium text-text-primary">
+              {admin?.email}
+            </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Role</span>
-            <Badge>{admin?.role}</Badge>
+          <div className="flex justify-between items-center">
+            <span className="text-text-secondary">Role</span>
+            <Chip color="purple" variant="subtle">
+              {admin?.role}
+            </Chip>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Infrastructure Stack</CardTitle>
-          <CardDescription>
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6 space-y-4">
+        <div>
+          <h2 className="text-title-2-semibold text-text-primary">
+            Infrastructure Stack
+          </h2>
+          <p className="text-body-regular text-text-secondary">
             Configured via server-side environment variables (.env).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Database</span>
-            <Badge variant="secondary">MongoDB</Badge>
+          </p>
+        </div>
+        <Divider />
+        <div className="space-y-3 text-body-regular">
+          <div className="flex justify-between items-center">
+            <span className="text-text-secondary">Database</span>
+            <Chip color="lime" variant="subtle">
+              MongoDB
+            </Chip>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Authentication</span>
-            <Badge variant="secondary">Better Auth (Cookie + Bearer)</Badge>
+          <div className="flex justify-between items-center">
+            <span className="text-text-secondary">Authentication</span>
+            <Chip color="blue" variant="subtle">
+              Better Auth (Cookie + Bearer)
+            </Chip>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">CDN &amp; Media Storage</span>
-            <Badge variant="secondary">Cloudflare R2</Badge>
+          <div className="flex justify-between items-center">
+            <span className="text-text-secondary">CDN &amp; Media Storage</span>
+            <Chip color="orange" variant="subtle">
+              Cloudflare R2
+            </Chip>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

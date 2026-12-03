@@ -2,19 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { RiHeartPulseLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 export default function AddEmergencyDoctorPage() {
@@ -76,119 +69,108 @@ export default function AddEmergencyDoctorPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-          <Activity className="h-6 w-6 text-primary" />
+        <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+          <RiHeartPulseLine className="size-6 text-accent-500" />
           Add Emergency Doctor
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-regular text-text-secondary">
           Register an on-call emergency doctor for rapid dispatch.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Emergency Doctor Information</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <ImageUploadField
-              folder="emergency-doctors"
-              value={image}
-              onChange={setImage}
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <ImageUploadField
+            folder="emergency-doctors"
+            value={image}
+            onChange={setImage}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Name"
+              value={name}
+              onChange={setName}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
             />
+            <Input
+              label="Email"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Phone"
+              value={phone}
+              onChange={setPhone}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Specialization"
+              value={specialization}
+              onChange={setSpecialization}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Hospital / Clinic"
+              value={hospital}
+              onChange={setHospital}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="District"
+              value={district}
+              onChange={setDistrict}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Date of Birth"
+              type="date"
+              value={dob}
+              onChange={setDob}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Select
+              label="Gender"
+              selectedKey={gender}
+              onSelectionChange={(k) =>
+                setGender((String(k) as "Male" | "Female" | "Other") || "Male")
+              }
+              className="w-full"
+              triggerClassName="w-full rounded-full h-10 px-4 justify-between"
+            >
+              <SelectItem id="Male">Male</SelectItem>
+              <SelectItem id="Female">Female</SelectItem>
+              <SelectItem id="Other">Other</SelectItem>
+            </Select>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Name</Label>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Phone</Label>
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Specialization</Label>
-                <Input
-                  value={specialization}
-                  onChange={(e) => setSpecialization(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Hospital / Clinic</Label>
-                <Input
-                  value={hospital}
-                  onChange={(e) => setHospital(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>District</Label>
-                <Input
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Date of Birth</Label>
-                <Input
-                  type="date"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Gender</Label>
-                <Select
-                  value={gender}
-                  onValueChange={(v) =>
-                    setGender((v as "Male" | "Female" | "Other") || "Male")
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Female">Female</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Add Emergency Doctor"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <Button
+            type="submit"
+            variant="primary"
+            size="medium"
+            disabled={loading}
+            className="w-full rounded-full h-11"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner size="sm" />
+                Saving...
+              </span>
+            ) : (
+              "Add Emergency Doctor"
+            )}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

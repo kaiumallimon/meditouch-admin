@@ -1,71 +1,76 @@
 "use client";
 
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type { DailyRevenuePoint } from "@/modules/analytics/analytics.types";
-
-const chartConfig = {
-  revenue: {
-    label: "Revenue (৳)",
-    color: "var(--chart-1)",
-  },
-} satisfies ChartConfig;
 
 export function RevenueChart({ data }: { data: DailyRevenuePoint[] }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Daily Revenue (Current Month)</CardTitle>
-        <CardDescription>
+    <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6">
+      <div className="mb-4 space-y-1">
+        <h2 className="text-title-2-semibold text-text-primary">
+          Daily Revenue (Current Month)
+        </h2>
+        <p className="text-body-regular text-text-secondary">
           Completed bKash pharmacy &amp; consultation payments for the current
           month
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {data.length === 0 ? (
-          <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">
-            No bKash revenue recorded for this month yet.
-          </div>
-        ) : (
-          <ChartContainer config={chartConfig} className="h-[280px] w-full">
-            <AreaChart data={data} margin={{ left: 12, right: 12 }}>
-              <CartesianGrid vertical={false} />
+        </p>
+      </div>
+
+      {data.length === 0 ? (
+        <div className="flex h-[280px] items-center justify-center text-body-regular text-text-tertiary">
+          No bKash revenue recorded for this month yet.
+        </div>
+      ) : (
+        <div className="h-[280px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data} margin={{ left: 8, right: 8, top: 8 }}>
+              <CartesianGrid
+                vertical={false}
+                stroke="var(--color-separator-border)"
+                strokeDasharray="3 3"
+              />
               <XAxis
                 dataKey="date"
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
                 tickFormatter={(v: string) => v.slice(5)}
               />
-              <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent indicator="line" />}
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                tick={{ fill: "var(--color-text-tertiary)", fontSize: 12 }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "var(--color-background-secondary-default)",
+                  borderColor: "var(--color-separator-border)",
+                  borderRadius: "12px",
+                  color: "var(--color-text-primary)",
+                }}
               />
               <Area
                 dataKey="revenue"
                 type="monotone"
-                fill="var(--color-revenue)"
+                fill="var(--color-accent-500)"
                 fillOpacity={0.2}
-                stroke="var(--color-revenue)"
+                stroke="var(--color-accent-500)"
                 strokeWidth={2}
               />
             </AreaChart>
-          </ChartContainer>
-        )}
-      </CardContent>
-    </Card>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
   );
 }

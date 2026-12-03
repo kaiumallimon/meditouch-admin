@@ -1,21 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Package, Search } from "lucide-react";
-import { toast } from "sonner";
+import { RiCheckboxCircleLine, RiShoppingBag3Line } from "@remixicon/react";
 import type { OrderEntity, OrderStatus } from "@/modules/orders/orders.types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
+  TableColumn,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/base/table/table";
+import { toast } from "@/components/base/toast/toast";
 
 export function OrdersClient({
   initialOrders,
@@ -66,112 +65,100 @@ export function OrdersClient({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Package className="h-6 w-6 text-primary" />
+          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+            <RiShoppingBag3Line className="size-6 text-accent-500" />
             {mode === "Pending" ? "Pending Orders" : "Order History"}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-regular text-text-secondary">
             {mode === "Pending"
               ? "Review awaiting e-pharmacy orders and mark them as delivered."
               : "Completed and delivered pharmacy orders."}
           </p>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search customer, address, payment..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchField
+          aria-label="Search orders"
+          placeholder="Search customer, address, payment..."
+          value={search}
+          onChange={setSearch}
+          className="w-full sm:w-72"
+        />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {mode} Orders ({filtered.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Address</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
+        <div className="mb-3 px-2 text-title-2-semibold text-text-primary">
+          {mode} Orders ({filtered.length})
+        </div>
+
+        <Table aria-label="Orders table" size="sm">
+          <TableHeader>
+            <TableColumn isRowHeader>Customer</TableColumn>
+            <TableColumn>Address</TableColumn>
+            <TableColumn>Items</TableColumn>
+            <TableColumn>Payment</TableColumn>
+            <TableColumn>Total</TableColumn>
+            <TableColumn>Status</TableColumn>
+            {mode === "Pending" && <TableColumn>Action</TableColumn>}
+          </TableHeader>
+          <TableBody
+            items={filtered}
+            renderEmptyState={() => (
+              <div className="py-8 text-center text-body-regular text-text-tertiary">
+                {mode === "Pending"
+                  ? "No pending orders found."
+                  : "No delivered orders found."}
+              </div>
+            )}
+          >
+            {(order) => (
+              <TableRow key={order.id}>
+                <TableCell>
+                  <div className="text-body-medium text-text-primary">
+                    {order.userName}
+                  </div>
+                  <div className="text-caption-1-regular text-text-tertiary">
+                    {order.userEmail}
+                  </div>
+                </TableCell>
+                <TableCell className="max-w-[200px] truncate">
+                  {order.userAddress}
+                </TableCell>
+                <TableCell>{order.orderedItems.length} item(s)</TableCell>
+                <TableCell>
+                  <Chip color="neutral" variant="subtle">
+                    {order.paymentMethod}
+                  </Chip>
+                </TableCell>
+                <TableCell className="font-semibold">
+                  ৳{order.totalPrice.toLocaleString()}
+                </TableCell>
+                <TableCell>
+                  <Chip
+                    color={order.orderStatus === "Delivered" ? "lime" : "orange"}
+                    variant="subtle"
+                  >
+                    {order.orderStatus}
+                  </Chip>
+                </TableCell>
                 {mode === "Pending" && (
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableCell>
+                    <Button
+                      variant="primary"
+                      size="small"
+                      leadingIcon={RiCheckboxCircleLine}
+                      disabled={updatingId === order.id}
+                      className="rounded-full"
+                      onClick={() => handleMarkDelivered(order.id)}
+                    >
+                      Deliver
+                    </Button>
+                  </TableCell>
                 )}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={mode === "Pending" ? 7 : 6}
-                    className="text-center py-8 text-muted-foreground"
-                  >
-                    {mode === "Pending"
-                      ? "No pending orders found."
-                      : "No delivered orders found."}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell>
-                      <div className="font-medium">{order.userName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {order.userEmail}
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-[200px] truncate text-sm">
-                      {order.userAddress}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {order.orderedItems.length} item(s)
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{order.paymentMethod}</Badge>
-                    </TableCell>
-                    <TableCell className="font-semibold">
-                      ৳{order.totalPrice.toLocaleString()}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          order.orderStatus === "Delivered"
-                            ? "secondary"
-                            : "default"
-                        }
-                      >
-                        {order.orderStatus}
-                      </Badge>
-                    </TableCell>
-                    {mode === "Pending" && (
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          disabled={updatingId === order.id}
-                          onClick={() => handleMarkDelivered(order.id)}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                          Deliver
-                        </Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

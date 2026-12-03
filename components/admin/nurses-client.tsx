@@ -1,22 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Plus, Search, Trash2, Users } from "lucide-react";
-import { toast } from "sonner";
+import { RiAddLine, RiDeleteBinLine, RiNurseLine } from "@remixicon/react";
 import type { NurseEntity } from "@/modules/nurses/nurses.types";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { SearchField } from "@/components/base/search-field/search-field";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
+  TableColumn,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/base/table/table";
+import { toast } from "@/components/base/toast/toast";
 
 export function NursesClient({ initialItems }: { initialItems: NurseEntity[] }) {
   const [items, setItems] = useState(initialItems);
@@ -52,99 +51,92 @@ export function NursesClient({ initialItems }: { initialItems: NurseEntity[] }) 
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
+          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+            <RiNurseLine className="size-6 text-accent-500" />
             Nurses
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-regular text-text-secondary">
             Manage registered nurses available for home care.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search nurses..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <Button render={<Link href="/nurses/new" />}>
-            <Plus className="h-4 w-4 mr-1" />
+          <SearchField
+            aria-label="Search nurses"
+            placeholder="Search nurses..."
+            value={search}
+            onChange={setSearch}
+            className="w-full sm:w-64"
+          />
+          <ButtonLink
+            href="/nurses/new"
+            variant="primary"
+            size="medium"
+            leadingIcon={RiAddLine}
+            className="rounded-full px-4"
+          >
             Add Nurse
-          </Button>
+          </ButtonLink>
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Nurses ({filtered.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nurse</TableHead>
-                <TableHead>District</TableHead>
-                <TableHead>Gender</TableHead>
-                <TableHead>Charge</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center py-8 text-muted-foreground"
-                  >
-                    No nurses found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((nurse) => (
-                  <TableRow key={nurse.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9">
-                          <AvatarImage src={nurse.image || undefined} />
-                          <AvatarFallback>
-                            {nurse.name.slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="font-medium">{nurse.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {nurse.email} • {nurse.phone}
-                          </div>
-                        </div>
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
+        <div className="mb-3 px-2 text-title-2-semibold text-text-primary">
+          Nurses ({filtered.length})
+        </div>
+
+        <Table aria-label="Nurses table" size="sm">
+          <TableHeader>
+            <TableColumn isRowHeader>Nurse</TableColumn>
+            <TableColumn>District</TableColumn>
+            <TableColumn>Gender</TableColumn>
+            <TableColumn>Charge</TableColumn>
+            <TableColumn>Action</TableColumn>
+          </TableHeader>
+          <TableBody
+            items={filtered}
+            renderEmptyState={() => (
+              <div className="py-8 text-center text-body-regular text-text-tertiary">
+                No nurses found.
+              </div>
+            )}
+          >
+            {(nurse) => (
+              <TableRow key={nurse.id}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Avatar
+                      size="sm"
+                      src={nurse.image || undefined}
+                      initials={nurse.name.slice(0, 2).toUpperCase()}
+                    />
+                    <div>
+                      <div className="text-body-medium text-text-primary">
+                        {nurse.name}
                       </div>
-                    </TableCell>
-                    <TableCell>{nurse.district}</TableCell>
-                    <TableCell>{nurse.gender}</TableCell>
-                    <TableCell className="font-semibold">
-                      ৳{nurse.charge}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={deletingId === nurse.id}
-                        onClick={() => handleDelete(nurse.id)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                      <div className="text-caption-1-regular text-text-tertiary">
+                        {nurse.email} • {nurse.phone}
+                      </div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>{nurse.district}</TableCell>
+                <TableCell>{nurse.gender}</TableCell>
+                <TableCell className="font-semibold">৳{nurse.charge}</TableCell>
+                <TableCell>
+                  <IconButton
+                    icon={RiDeleteBinLine}
+                    size="small"
+                    aria-label="Remove nurse"
+                    disabled={deletingId === nurse.id}
+                    onClick={() => handleDelete(nurse.id)}
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

@@ -2,19 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Trash2, UserPlus } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { RiAddLine, RiDeleteBinLine, RiUserAddLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Input } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 interface NurseDegreeForm {
@@ -103,176 +98,157 @@ export default function AddNursePage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-          <UserPlus className="h-6 w-6 text-primary" />
+        <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+          <RiUserAddLine className="size-6 text-accent-500" />
           Add a Nurse
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-regular text-text-secondary">
           Register a certified nurse for home care services.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Nurse Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <ImageUploadField
-              folder="nurses"
-              value={image}
-              onChange={setImage}
+      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <ImageUploadField
+            folder="nurses"
+            value={image}
+            onChange={setImage}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Name"
+              value={name}
+              onChange={setName}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
             />
+            <Input
+              label="Email"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Phone"
+              value={phone}
+              onChange={setPhone}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="District"
+              value={district}
+              onChange={setDistrict}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Service Charge (৳)"
+              type="number"
+              value={charge}
+              onChange={setCharge}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Input
+              label="Date of Birth"
+              type="date"
+              value={dob}
+              onChange={setDob}
+              isRequired
+              fieldClassName="rounded-full h-10 px-4"
+            />
+            <Select
+              label="Gender"
+              selectedKey={gender}
+              onSelectionChange={(k) =>
+                setGender(
+                  (String(k) as "Male" | "Female" | "Other") || "Female"
+                )
+              }
+              className="w-full"
+              triggerClassName="w-full rounded-full h-10 px-4 justify-between"
+            >
+              <SelectItem id="Female">Female</SelectItem>
+              <SelectItem id="Male">Male</SelectItem>
+              <SelectItem id="Other">Other</SelectItem>
+            </Select>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Name</Label>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Phone</Label>
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>District</Label>
-                <Input
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Service Charge (৳)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={charge}
-                  onChange={(e) => setCharge(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Date of Birth</Label>
-                <Input
-                  type="date"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Gender</Label>
-                <Select
-                  value={gender}
-                  onValueChange={(v) =>
-                    setGender((v as "Male" | "Female" | "Other") || "Female")
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Female">Female</SelectItem>
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+          <div className="space-y-3 pt-2">
+            <div className="flex items-center justify-between">
+              <Label>Nursing Qualifications</Label>
+              <Button
+                type="button"
+                variant="secondary"
+                size="small"
+                leadingIcon={RiAddLine}
+                className="rounded-full px-3"
+                onClick={addDegree}
+              >
+                Add Degree
+              </Button>
             </div>
 
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <Label>Nursing Qualifications</Label>
-                <Button
+            {degrees.map((deg, idx) => (
+              <div
+                key={idx}
+                className="grid gap-3 sm:grid-cols-[1fr_120px_1fr_auto] items-end rounded-2xl border border-separator-border p-3"
+              >
+                <Input
+                  label="Institution"
+                  value={deg.institution}
+                  onChange={(v) => updateDegree(idx, "institution", v)}
+                  isRequired
+                  fieldClassName="rounded-full h-9 px-3.5"
+                />
+                <Input
+                  label="Year"
+                  value={deg.year}
+                  onChange={(v) => updateDegree(idx, "year", v)}
+                  isRequired
+                  fieldClassName="rounded-full h-9 px-3.5"
+                />
+                <Input
+                  label="Degree"
+                  value={deg.degree}
+                  onChange={(v) => updateDegree(idx, "degree", v)}
+                  isRequired
+                  fieldClassName="rounded-full h-9 px-3.5"
+                />
+                <IconButton
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addDegree}
-                >
-                  <Plus className="h-3.5 w-3.5 mr-1" />
-                  Add Degree
-                </Button>
+                  icon={RiDeleteBinLine}
+                  size="small"
+                  aria-label="Remove degree"
+                  disabled={degrees.length <= 1}
+                  onClick={() => removeDegree(idx)}
+                />
               </div>
+            ))}
+          </div>
 
-              {degrees.map((deg, idx) => (
-                <div
-                  key={idx}
-                  className="grid gap-2 sm:grid-cols-[1fr_110px_1fr_auto] items-end border p-3 rounded-md"
-                >
-                  <div className="space-y-1">
-                    <Label className="text-xs">Institution</Label>
-                    <Input
-                      value={deg.institution}
-                      onChange={(e) =>
-                        updateDegree(idx, "institution", e.target.value)
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Year</Label>
-                    <Input
-                      value={deg.year}
-                      onChange={(e) =>
-                        updateDegree(idx, "year", e.target.value)
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Degree</Label>
-                    <Input
-                      value={deg.degree}
-                      onChange={(e) =>
-                        updateDegree(idx, "degree", e.target.value)
-                      }
-                      required
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={degrees.length <= 1}
-                    onClick={() => removeDegree(idx)}
-                    className="text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Registering Nurse...
-                </>
-              ) : (
-                "Register Nurse"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <Button
+            type="submit"
+            variant="primary"
+            size="medium"
+            disabled={loading}
+            className="w-full rounded-full h-11"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner size="sm" />
+                Registering Nurse...
+              </span>
+            ) : (
+              "Register Nurse"
+            )}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

@@ -3,19 +3,12 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { RiErrorWarningLine, RiLockLine, RiMailLine, RiShieldCheckLine } from "@remixicon/react";
+import { ThemeToggle } from "@/components/application/theme/theme-toggle";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { toast } from "@/components/base/toast/toast";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -63,90 +56,89 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#5C05AE]/15 via-background to-[#FF9500]/10 p-6">
-      <Card className="w-full max-w-[440px] shadow-2xl border-primary/20 [--card-spacing:--spacing(6)]">
-        <CardHeader className="space-y-3 text-center pb-2">
-          <div className="mx-auto flex flex-col items-center justify-center gap-2 py-1">
-            <Image
-              src="/images/meditouch-standalone-logo.svg"
-              alt="MediTouch Logo"
-              width={56}
-              height={56}
-              className="object-contain"
-              priority
-            />
-            <span className="font-heading text-xl font-bold tracking-tight text-foreground">
-              MediTouch
-            </span>
+    <div className="relative min-h-screen flex items-center justify-center bg-background-full p-6">
+      <div className="absolute top-6 right-6">
+        <ThemeToggle appearance="segmented" size="small" />
+      </div>
+
+      <div className="w-full max-w-[440px] rounded-3xl border border-separator-border bg-background-secondary-default p-8 shadow-md">
+        <div className="flex flex-col items-center text-center space-y-3 pb-6">
+          <Image
+            src="/images/meditouch-standalone-logo.svg"
+            alt="MediTouch Logo"
+            width={56}
+            height={56}
+            className="object-contain"
+            priority
+          />
+          <div className="space-y-1">
+            <h1 className="text-title-1-semibold text-text-primary">
+              MediTouch Admin
+            </h1>
+            <p className="text-body-regular text-text-secondary">
+              Restricted to authorized administrators. Patient and doctor
+              accounts are forbidden on this portal.
+            </p>
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight text-primary">
-            Admin Portal
-          </CardTitle>
-          <CardDescription className="text-sm leading-relaxed">
-            Restricted to authorized MediTouch administrators. Patient and
-            doctor accounts are forbidden on this portal.
-          </CardDescription>
-        </CardHeader>
+        </div>
 
-        <CardContent className="pt-2">
-          {errorMsg && (
-            <Alert variant="destructive" className="mb-5">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Access Denied</AlertTitle>
-              <AlertDescription>{errorMsg}</AlertDescription>
-            </Alert>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="email">Admin Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="admin@meditouch.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                className="h-10 px-3"
-              />
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-2.5 rounded-2xl border border-border-error bg-background-tertiary-error p-3.5 text-body-regular text-text-error-primary"
+          >
+            <RiErrorWarningLine className="size-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-body-medium font-semibold">Access Denied</p>
+              <p className="text-caption-1-regular">{errorMsg}</p>
             </div>
+          </div>
+        )}
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                className="h-10 px-3"
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <Input
+            label="Admin Email"
+            type="email"
+            placeholder="admin@meditouch.com"
+            leadingIcon={RiMailLine}
+            value={email}
+            onChange={setEmail}
+            isRequired
+            autoComplete="email"
+            fieldClassName="rounded-full h-11 px-4"
+          />
 
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full h-10 mt-2 font-semibold"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Verifying...
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="mr-2 h-4 w-4" />
-                  Sign In to Admin
-                </>
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <Input
+            label="Password"
+            type="password"
+            placeholder="••••••••"
+            leadingIcon={RiLockLine}
+            value={password}
+            onChange={setPassword}
+            isRequired
+            autoComplete="current-password"
+            fieldClassName="rounded-full h-11 px-4"
+          />
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="medium"
+            disabled={loading}
+            leadingIcon={loading ? undefined : RiShieldCheckLine}
+            className="w-full rounded-full h-11 mt-2"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner size="sm" />
+                Verifying...
+              </span>
+            ) : (
+              "Sign In to Admin"
+            )}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
