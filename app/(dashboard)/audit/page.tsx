@@ -22,6 +22,12 @@ export default async function AuditPage() {
     page: 1,
     limit: 20,
     totalPages: 1,
+    stats: {
+      totalEvents: 0,
+      successCount: 0,
+      deniedCount: 0,
+      errorCount: 0,
+    },
   };
 
   try {

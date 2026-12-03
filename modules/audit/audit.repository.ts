@@ -1,9 +1,10 @@
-import type { Document } from "mongodb";
+import type { Document, Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
 import type {
   AuditLogEntity,
   AuditQueryParams,
-  PaginatedAuditResult,
+  AuditSortOption,
+  AuditStats,
 } from "./audit.types";
 
 const COLLECTION = "audit_logs";
@@ -28,6 +29,18 @@ function mapDoc(doc: Document): AuditLogEntity {
   };
 }
 
+function getSortSpec(sort?: AuditSortOption): Sort {
+  switch (sort) {
+    case "oldest":
+      return { timestamp: 1 };
+    case "slowest":
+      return { durationMs: -1, timestamp: -1 };
+    case "newest":
+    default:
+      return { timestamp: -1 };
+  }
+}
+
 export class AuditRepository {
   async insert(
     entry: Omit<AuditLogEntity, "id"> & { createdAtDate: Date }
@@ -36,7 +49,13 @@ export class AuditRepository {
     await db.collection(COLLECTION).insertOne(entry);
   }
 
-  async findPaginated(params: AuditQueryParams): Promise<PaginatedAuditResult> {
+  async findPaginated(params: AuditQueryParams): Promise<{
+    items: AuditLogEntity[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const db = await getDb();
     const page = Math.max(1, Math.floor(params.page ?? 1));
     const limit = Math.min(100, Math.max(1, Math.floor(params.limit ?? 20)));
@@ -60,7 +79,7 @@ export class AuditRepository {
       hasFilter ? col.countDocuments(filter) : col.estimatedDocumentCount(),
       col
         .find(filter)
-        .sort({ timestamp: -1 })
+        .sort(getSortSpec(params.sort))
         .skip((page - 1) * limit)
         .limit(limit)
         .toArray(),
@@ -73,6 +92,25 @@ export class AuditRepository {
       page,
       limit,
       totalPages,
+    };
+  }
+
+  async getStats(): Promise<AuditStats> {
+    const db = await getDb();
+    const col = db.collection(COLLECTION);
+    const [totalEvents, successCount, deniedCount, errorCount] =
+      await Promise.all([
+        col.estimatedDocumentCount(),
+        col.countDocuments({ outcome: "success" }),
+        col.countDocuments({ outcome: "denied" }),
+        col.countDocuments({ outcome: "error" }),
+      ]);
+
+    return {
+      totalEvents,
+      successCount,
+      deniedCount,
+      errorCount,
     };
   }
 }

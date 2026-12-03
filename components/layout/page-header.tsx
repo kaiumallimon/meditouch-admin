@@ -24,7 +24,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
   if (items.length === 0) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className={className}>
+    <nav aria-label="Breadcrumb" className={cx("pt-4", className)}>
       <ol className="flex flex-wrap items-center gap-1 text-body-regular text-text-tertiary">
         {items.map((crumb, index) => {
           const isLast = index === items.length - 1;

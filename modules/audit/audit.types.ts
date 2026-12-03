@@ -38,12 +38,22 @@ export interface AuditLogEntity {
   metadata?: Record<string, unknown>;
 }
 
+export type AuditSortOption = "newest" | "oldest" | "slowest";
+
 export interface AuditQueryParams {
   page?: number;
   limit?: number;
   category?: AuditCategory;
   outcome?: AuditOutcome;
   search?: string;
+  sort?: AuditSortOption;
+}
+
+export interface AuditStats {
+  totalEvents: number;
+  successCount: number;
+  deniedCount: number;
+  errorCount: number;
 }
 
 export interface PaginatedAuditResult {
@@ -52,4 +62,5 @@ export interface PaginatedAuditResult {
   page: number;
   limit: number;
   totalPages: number;
+  stats: AuditStats;
 }

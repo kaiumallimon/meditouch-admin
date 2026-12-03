@@ -67,9 +67,16 @@ export class AuditService {
   }
 
   async listPaginated(params: AuditQueryParams): Promise<PaginatedAuditResult> {
-    return this.repo.findPaginated({
-      ...params,
-      search: params.search?.trim() || undefined,
-    });
+    const [paginated, stats] = await Promise.all([
+      this.repo.findPaginated({
+        ...params,
+        search: params.search?.trim() || undefined,
+      }),
+      this.repo.getStats(),
+    ]);
+    return {
+      ...paginated,
+      stats,
+    };
   }
 }

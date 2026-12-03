@@ -4,7 +4,11 @@ import { fail, ok } from "@/core/http/response";
 import { requireAdminPermission } from "@/core/rbac/guard";
 import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
 import { AuditService } from "@/modules/audit/audit.service";
-import type { AuditCategory, AuditOutcome } from "@/modules/audit/audit.types";
+import type {
+  AuditCategory,
+  AuditOutcome,
+  AuditSortOption,
+} from "@/modules/audit/audit.types";
 
 const service = new AuditService();
 
@@ -18,6 +22,7 @@ const VALID_CATEGORIES = new Set<AuditCategory>([
 ]);
 
 const VALID_OUTCOMES = new Set<AuditOutcome>(["success", "denied", "error"]);
+const VALID_SORTS = new Set<AuditSortOption>(["newest", "oldest", "slowest"]);
 
 export const GET = withAudit(
   { category: "security", action: "audit.list", resourceType: "audit_log" },
@@ -29,6 +34,7 @@ export const GET = withAudit(
       const limit = Number(sp.get("limit") || "20");
       const catRaw = sp.get("category") as AuditCategory | null;
       const outRaw = sp.get("outcome") as AuditOutcome | null;
+      const sortRaw = sp.get("sort") as AuditSortOption | null;
       const search = sp.get("q") || undefined;
 
       const result = await service.listPaginated({
@@ -37,6 +43,7 @@ export const GET = withAudit(
         category:
           catRaw && VALID_CATEGORIES.has(catRaw) ? catRaw : undefined,
         outcome: outRaw && VALID_OUTCOMES.has(outRaw) ? outRaw : undefined,
+        sort: sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : "newest",
         search,
       });
       return ok(result);

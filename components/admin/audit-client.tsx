@@ -1,16 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RiEyeLine, RiHistoryLine } from "@remixicon/react";
+import {
+  RiCheckboxCircleFill,
+  RiErrorWarningFill,
+  RiEyeLine,
+  RiHistoryFill,
+  RiHistoryLine,
+  RiLayoutGridLine,
+  RiShieldKeyholeFill,
+  RiTableLine,
+} from "@remixicon/react";
 import type {
   AuditCategory,
   AuditLogEntity,
   AuditOutcome,
+  AuditSortOption,
   PaginatedAuditResult,
 } from "@/modules/audit/audit.types";
+import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 import { Chip } from "@/components/base/badges/chip";
-import { IconButton } from "@/components/base/buttons/icon-button";
 import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -24,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/base/table/table";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -49,8 +61,10 @@ export function AuditClient({
   );
   const [category, setCategory] = useState<string>("all");
   const [outcome, setOutcome] = useState<string>("all");
+  const [sort, setSort] = useState<AuditSortOption>("newest");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
+  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [detailLog, setDetailLog] = useState<AuditLogEntity | null>(null);
 
   const isFirstRender = useRef(true);
@@ -62,7 +76,8 @@ export function AuditClient({
       targetLimit: number,
       targetQuery: string,
       targetCat: string,
-      targetOutcome: string
+      targetOutcome: string,
+      targetSort: AuditSortOption
     ) => {
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -73,6 +88,7 @@ export function AuditClient({
         const sp = new URLSearchParams();
         sp.set("page", String(targetPage));
         sp.set("limit", String(targetLimit));
+        sp.set("sort", targetSort);
         if (targetQuery) sp.set("q", targetQuery);
         if (targetCat !== "all") sp.set("category", targetCat);
         if (targetOutcome !== "all") sp.set("outcome", targetOutcome);
@@ -109,24 +125,65 @@ export function AuditClient({
       return;
     }
     setPage(1);
-    void fetchLogs(1, limit, debouncedSearch, category, outcome);
-  }, [debouncedSearch, category, outcome, limit, fetchLogs]);
+    void fetchLogs(1, limit, debouncedSearch, category, outcome, sort);
+  }, [debouncedSearch, category, outcome, sort, limit, fetchLogs]);
 
   function handlePageChange(nextPage: number) {
     setPage(nextPage);
-    void fetchLogs(nextPage, limit, debouncedSearch, category, outcome);
+    void fetchLogs(nextPage, limit, debouncedSearch, category, outcome, sort);
   }
+
+  const statsCards: Stat[] = [
+    {
+      icon: RiHistoryFill,
+      label: "Total Events",
+      value: data.stats.totalEvents.toLocaleString(),
+      delta: "90d TTL",
+      deltaColor: "neutral",
+      tone: "purple",
+      caption: "Recorded platform API events",
+    },
+    {
+      icon: RiCheckboxCircleFill,
+      label: "Successful",
+      value: data.stats.successCount.toLocaleString(),
+      delta: "2xx",
+      deltaColor: "lime",
+      tone: "blue",
+      caption: "Authorized completed requests",
+    },
+    {
+      icon: RiShieldKeyholeFill,
+      label: "Denied",
+      value: data.stats.deniedCount.toLocaleString(),
+      delta: "401 / 403",
+      deltaColor: "neutral",
+      tone: "orange",
+      caption: "Blocked or unauthorized attempts",
+    },
+    {
+      icon: RiErrorWarningFill,
+      label: "Errors",
+      value: data.stats.errorCount.toLocaleString(),
+      delta: "4xx / 5xx",
+      deltaColor: "neutral",
+      tone: "purple",
+      caption: "Validation or server errors",
+    },
+  ];
 
   const startIndex = data.total === 0 ? 0 : (data.page - 1) * data.limit + 1;
   const endIndex = Math.min(data.page * data.limit, data.total);
 
   return (
     <div className="w-full space-y-6 pb-12">
+      {/* 1. Pinned Header */}
       <PageHeader
         title="System Audit Logs"
         subtitle="Privacy-safe security & API activity trail with masked PII and 90-day retention."
       />
 
+      {/* 2. Breadcrumbs */}
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -134,11 +191,15 @@ export function AuditClient({
         ]}
       />
 
+      {/* 3. Stats Cards */}
+      <StatCards variant="footer" stats={statsCards} />
+
+      {/* 4. Unified BoardUI Table/Grid Card */}
       <div className="w-full rounded-3xl border border-separator-border bg-background-secondary-default p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <p className="text-caption-1-regular text-text-tertiary">
-              Total Events
+              Total Results
             </p>
             <p className="text-body-medium font-semibold text-text-primary">
               {data.total.toLocaleString()}{" "}
@@ -149,7 +210,7 @@ export function AuditClient({
           <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
             <SearchField
               aria-label="Search audit logs"
-              placeholder="Search action, path, actor ID..."
+              placeholder="Search action, path, actor..."
               value={searchInput}
               onChange={setSearchInput}
               isLoading={isDebouncing || loading}
@@ -188,101 +249,194 @@ export function AuditClient({
               <SelectItem id="denied">Denied (401/403)</SelectItem>
               <SelectItem id="error">Error</SelectItem>
             </Select>
+
+            <Select
+              aria-label="Sort audit logs"
+              selectedKey={sort}
+              onSelectionChange={(k) =>
+                setSort((String(k) as AuditSortOption) || "newest")
+              }
+              size="md"
+              triggerClassName="rounded-full h-9 px-3.5 min-w-[150px] justify-between"
+            >
+              <SelectItem id="newest">Newest First</SelectItem>
+              <SelectItem id="oldest">Oldest First</SelectItem>
+              <SelectItem id="slowest">Slowest First</SelectItem>
+            </Select>
+
+            <PillTabList aria-label="View mode" className="shrink-0">
+              <PillTab
+                icon={RiTableLine}
+                isSelected={viewMode === "table"}
+                onSelect={() => setViewMode("table")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Table view</span>
+              </PillTab>
+              <PillTab
+                icon={RiLayoutGridLine}
+                isSelected={viewMode === "grid"}
+                onSelect={() => setViewMode("grid")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Grid view</span>
+              </PillTab>
+            </PillTabList>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-separator-border overflow-hidden">
-          {loading ? (
-            <div aria-busy="true" className="space-y-2 p-3">
-              {Array.from({ length: 8 }).map((_, idx) => (
-                <Skeleton
-                  key={idx}
-                  shape="rect"
-                  className="h-12 w-full rounded-xl"
-                />
-              ))}
-            </div>
-          ) : (
-            <Table aria-label="Audit logs table" size="md">
-              <TableHeader>
-                <TableColumn isRowHeader>Action</TableColumn>
-                <TableColumn>Category</TableColumn>
-                <TableColumn>Outcome</TableColumn>
-                <TableColumn>Actor</TableColumn>
-                <TableColumn>IP (Masked)</TableColumn>
-                <TableColumn>Time</TableColumn>
-                <TableColumn>Details</TableColumn>
-              </TableHeader>
-              <TableBody
-                items={data.items}
-                renderEmptyState={() => (
-                  <div className="py-12 text-center">
-                    <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
-                      <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
-                        <RiHistoryLine className="size-6" />
+        {viewMode === "table" ? (
+          <div className="rounded-2xl border border-separator-border overflow-hidden">
+            {loading ? (
+              <div aria-busy="true" className="space-y-2 p-3">
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <Skeleton
+                    key={idx}
+                    shape="rect"
+                    className="h-12 w-full rounded-xl"
+                  />
+                ))}
+              </div>
+            ) : (
+              <Table aria-label="Audit logs table" size="md">
+                <TableHeader>
+                  <TableColumn isRowHeader>Action</TableColumn>
+                  <TableColumn>Category</TableColumn>
+                  <TableColumn>Outcome</TableColumn>
+                  <TableColumn>Actor</TableColumn>
+                  <TableColumn>IP (Masked)</TableColumn>
+                  <TableColumn>Time</TableColumn>
+                  <TableColumn>Details</TableColumn>
+                </TableHeader>
+                <TableBody
+                  items={data.items}
+                  renderEmptyState={() => (
+                    <div className="py-12 text-center">
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                        <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                          <RiHistoryLine className="size-6" />
+                        </div>
+                        <span className="text-body-medium font-semibold text-text-primary">
+                          No audit events yet
+                        </span>
+                        <p className="text-body-2-regular text-text-secondary">
+                          API activity and security events will appear here.
+                        </p>
                       </div>
-                      <span className="text-body-medium font-semibold text-text-primary">
-                        No audit events yet
-                      </span>
-                      <p className="text-body-2-regular text-text-secondary">
-                        API activity and security events will appear here.
-                      </p>
                     </div>
-                  </div>
-                )}
+                  )}
+                >
+                  {(log) => (
+                    <TableRow key={log.id}>
+                      <TableCell>
+                        <div className="min-w-0">
+                          <div className="font-mono text-body-medium text-text-primary">
+                            {log.action}
+                          </div>
+                          <div className="text-caption-1-regular text-text-tertiary">
+                            {log.method} {log.path} ({log.statusCode})
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Chip color="purple" variant="subtle">
+                          {log.category}
+                        </Chip>
+                      </TableCell>
+                      <TableCell>
+                        <Chip color={OUTCOME_COLORS[log.outcome]} variant="bold">
+                          {log.outcome}
+                        </Chip>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-caption-1-regular text-text-secondary">
+                          {log.actor.emailMasked ||
+                            log.actor.userId ||
+                            "anonymous"}
+                        </div>
+                        {log.actor.role && (
+                          <div className="text-caption-2-regular text-text-tertiary">
+                            {log.actor.role}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-caption-1-regular text-text-tertiary">
+                        {log.ipMasked || "—"}
+                      </TableCell>
+                      <TableCell className="text-caption-1-regular text-text-secondary whitespace-nowrap">
+                        {new Date(log.timestamp).toLocaleString()}
+                      </TableCell>
+                      <TableCell>
+                        <IconButton
+                          icon={RiEyeLine}
+                          size="small"
+                          aria-label="Inspect audit event"
+                          onClick={() => setDetailLog(log)}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        ) : loading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                shape="rect"
+                className="h-36 w-full rounded-2xl"
+              />
+            ))}
+          </div>
+        ) : data.items.length === 0 ? (
+          <div className="py-12 text-center text-body-regular text-text-tertiary">
+            No audit events found.
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.items.map((log) => (
+              <div
+                key={log.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-separator-border bg-background-tertiary-default p-4"
               >
-                {(log) => (
-                  <TableRow key={log.id}>
-                    <TableCell>
-                      <div className="min-w-0">
-                        <div className="font-mono text-body-medium text-text-primary">
-                          {log.action}
-                        </div>
-                        <div className="text-caption-1-regular text-text-tertiary">
-                          {log.method} {log.path} ({log.statusCode})
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Chip color="purple" variant="subtle">
-                        {log.category}
-                      </Chip>
-                    </TableCell>
-                    <TableCell>
-                      <Chip color={OUTCOME_COLORS[log.outcome]} variant="bold">
-                        {log.outcome}
-                      </Chip>
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-caption-1-regular text-text-secondary">
-                        {log.actor.emailMasked || log.actor.userId || "anonymous"}
-                      </div>
-                      {log.actor.role && (
-                        <div className="text-caption-2-regular text-text-tertiary">
-                          {log.actor.role}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-mono text-caption-1-regular text-text-tertiary">
-                      {log.ipMasked || "—"}
-                    </TableCell>
-                    <TableCell className="text-caption-1-regular text-text-secondary whitespace-nowrap">
-                      {new Date(log.timestamp).toLocaleString()}
-                    </TableCell>
-                    <TableCell>
-                      <IconButton
-                        icon={RiEyeLine}
-                        size="small"
-                        aria-label="Inspect audit event"
-                        onClick={() => setDetailLog(log)}
-                      />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )}
-        </div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-body-medium font-semibold text-text-primary">
+                      {log.action}
+                    </p>
+                    <p className="truncate text-caption-1-regular text-text-tertiary">
+                      {log.method} {log.path}
+                    </p>
+                  </div>
+                  <IconButton
+                    icon={RiEyeLine}
+                    size="small"
+                    aria-label="Inspect audit event"
+                    onClick={() => setDetailLog(log)}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip color="purple" variant="subtle">
+                    {log.category}
+                  </Chip>
+                  <Chip color={OUTCOME_COLORS[log.outcome]} variant="bold">
+                    {log.outcome} ({log.statusCode})
+                  </Chip>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-separator-border pt-2.5 text-caption-1-regular text-text-tertiary">
+                  <span className="truncate">
+                    {log.actor.emailMasked || "anonymous"}
+                  </span>
+                  <span className="shrink-0">{log.durationMs}ms</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border pt-4">
           <div className="flex items-center gap-3">
