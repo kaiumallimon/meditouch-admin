@@ -1093,7 +1093,7 @@ export function MedicinesClient({
                   {canWrite && (
                     <Button
                       size="small"
-                      color="secondary"
+                      variant="secondary"
                       className="rounded-full"
                       leadingIcon={RiEditLine}
                       onClick={() => {
@@ -1167,10 +1167,10 @@ export function MedicinesClient({
                   className="space-y-4 pt-2 border-t border-separator-border/70"
                 >
                   {/* Inventory Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                  <div className="space-y-3">
                     <div className="space-y-1.5">
                       <Label>Stock Count</Label>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Input
                           type="number"
                           value={editStockCount}
@@ -1178,12 +1178,13 @@ export function MedicinesClient({
                             setEditStockCount(val);
                             setEditInStock(Number(val) > 0);
                           }}
-                          className="flex-1"
+                          className="min-w-0 flex-1"
                         />
                         <Button
                           type="button"
                           size="small"
-                          color="secondary"
+                          variant="secondary"
+                          className="shrink-0"
                           onClick={() => {
                             const next =
                               (Number(editStockCount) || 0) + 10;
@@ -1196,7 +1197,8 @@ export function MedicinesClient({
                         <Button
                           type="button"
                           size="small"
-                          color="secondary"
+                          variant="secondary"
+                          className="shrink-0"
                           onClick={() => {
                             const next =
                               (Number(editStockCount) || 0) + 50;
@@ -1209,7 +1211,7 @@ export function MedicinesClient({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-xl border border-separator-border px-3 py-2">
+                    <div className="flex items-center justify-between rounded-xl border border-separator-border px-3 py-2.5">
                       <span className="text-caption-1-medium text-text-primary">
                         Available for Sale
                       </span>
@@ -1337,7 +1339,7 @@ export function MedicinesClient({
                     <Button
                       type="button"
                       size="small"
-                      color="secondary"
+                      variant="secondary"
                       onClick={() => setEditMode(false)}
                     >
                       Cancel
@@ -1345,7 +1347,7 @@ export function MedicinesClient({
                     <Button
                       type="submit"
                       size="small"
-                      color="primary"
+                      variant="primary"
                       leadingIcon={RiSaveLine}
                       disabled={saving}
                     >
