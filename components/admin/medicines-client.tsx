@@ -18,6 +18,7 @@ import {
   StatCards,
   type Stat,
 } from "@/components/application/dashboard/stat-cards";
+import { Accordion, AccordionItem } from "@/components/base/accordion/accordion";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -46,6 +47,42 @@ function sanitizeMonographHtml(html: string): string {
     .replace(/\son\w+="[^"]*"/gi, "")
     .replace(/\son\w+='[^']*'/gi, "")
     .replace(/javascript:/gi, "");
+}
+
+interface ParsedFaqItem {
+  id: string;
+  question: string;
+  answerHtml: string;
+}
+
+function parseFaqItems(html: string): ParsedFaqItem[] {
+  if (typeof window === "undefined" || !html) return [];
+  try {
+    const doc = new DOMParser().parseFromString(
+      sanitizeMonographHtml(html),
+      "text/html"
+    );
+    const blocks = Array.from(
+      doc.querySelectorAll("[itemtype*='Question'], [itemprop='mainEntity']")
+    );
+    const items: ParsedFaqItem[] = [];
+    blocks.forEach((block, idx) => {
+      const qEl = block.querySelector("[itemprop='name']") ?? block.querySelector("p");
+      const aEl =
+        block.querySelector("[itemprop='acceptedAnswer'] [itemprop='text']") ??
+        block.querySelector("[itemprop='acceptedAnswer']");
+      const rawQ = (qEl?.textContent ?? "").replace(/^\s*Q:\s*/i, "").trim();
+      const rawA = (aEl?.innerHTML ?? "")
+        .replace(/^\s*(<strong[^>]*>\s*A:\s*<\/strong>|A:\s*)/i, "")
+        .trim();
+      if (rawQ && rawA) {
+        items.push({ id: `faq-${idx}`, question: rawQ, answerHtml: rawA });
+      }
+    });
+    return items;
+  } catch {
+    return [];
+  }
 }
 
 function calcDiscountedPrice(
@@ -997,16 +1034,50 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
                     })}
                   </div>
 
-                  {activeMonographTab && detailData?.monograph[activeMonographTab] && (
-                    <div
-                      className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_h2]:text-body-semibold [&_h2]:text-text-primary [&_h2]:mt-3 [&_h2]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mb-2 [&_strong]:text-text-primary"
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeMonographHtml(
-                          detailData.monograph[activeMonographTab]
-                        ),
-                      }}
-                    />
-                  )}
+                  {activeMonographTab &&
+                    detailData?.monograph[activeMonographTab] &&
+                    (() => {
+                      const rawHtml = detailData.monograph[activeMonographTab];
+                      if (
+                        activeMonographTab.toLowerCase() === "faq" ||
+                        activeMonographTab.toLowerCase() === "faqs"
+                      ) {
+                        const faqItems = parseFaqItems(rawHtml);
+                        if (faqItems.length > 0) {
+                          return (
+                            <Accordion
+                              variant="contained"
+                              indicator="plus"
+                              defaultExpandedKeys={[faqItems[0].id]}
+                              className="w-full"
+                            >
+                              {faqItems.map((faq) => (
+                                <AccordionItem
+                                  key={faq.id}
+                                  id={faq.id}
+                                  title={faq.question}
+                                >
+                                  <div
+                                    className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_strong]:text-text-primary"
+                                    dangerouslySetInnerHTML={{
+                                      __html: faq.answerHtml,
+                                    }}
+                                  />
+                                </AccordionItem>
+                              ))}
+                            </Accordion>
+                          );
+                        }
+                      }
+                      return (
+                        <div
+                          className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_h2]:text-body-semibold [&_h2]:text-text-primary [&_h2]:mt-3 [&_h2]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mb-2 [&_strong]:text-text-primary"
+                          dangerouslySetInnerHTML={{
+                            __html: sanitizeMonographHtml(rawHtml),
+                          }}
+                        />
+                      );
+                    })()}
                 </>
               )}
             </div>
