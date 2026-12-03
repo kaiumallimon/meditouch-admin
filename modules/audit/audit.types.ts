@@ -8,16 +8,33 @@ export type AuditCategory =
 
 export type AuditOutcome = "success" | "denied" | "error";
 
+export type AuditActorType = "authenticated" | "anonymous" | "system";
+
 export interface AuditActor {
+  type?: AuditActorType;
+  name?: string;
   userId?: string;
   role?: string;
   adminRole?: string;
   emailMasked?: string;
+  sessionIdMasked?: string;
 }
 
 export interface AuditTarget {
   resourceType?: string;
   resourceId?: string;
+}
+
+export interface AuditClientInfo {
+  browser?: string;
+  os?: string;
+  deviceType?: "Desktop" | "Mobile" | "Tablet" | "Bot" | "Unknown";
+}
+
+export interface AuditSecurityContext {
+  authOutcome?: "authenticated" | "failed" | "denied";
+  sessionCreated?: boolean;
+  failureReason?: string;
 }
 
 export interface AuditLogEntity {
@@ -31,10 +48,15 @@ export interface AuditLogEntity {
   outcome: AuditOutcome;
   actor: AuditActor;
   target?: AuditTarget;
+  requestId?: string;
   ipMasked?: string;
   userAgent?: string;
+  clientInfo?: AuditClientInfo;
+  securityContext?: AuditSecurityContext;
   durationMs: number;
   errorCode?: string;
+  requestMeta?: Record<string, unknown>;
+  responseMeta?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
 }
 

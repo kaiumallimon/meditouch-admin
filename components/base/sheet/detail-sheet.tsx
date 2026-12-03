@@ -10,6 +10,7 @@ export interface DetailSheetProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   subtitle?: string;
+  headerExtra?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -18,13 +19,14 @@ export interface DetailSheetProps {
 /**
  * Responsive detail overlay:
  * - Centered modal on mobile / small screens (`< md`)
- * - Right-side slide-over sheet on `md+` screens
+ * - Right-side slide-over sheet (520px) on `md+` screens
  */
 export function DetailSheet({
   isOpen,
   onOpenChange,
   title,
   subtitle,
+  headerExtra,
   children,
   footer,
   className,
@@ -57,20 +59,21 @@ export function DetailSheet({
         className={cx(
           "fixed z-10 flex flex-col overflow-hidden rounded-3xl border border-separator-border bg-background-secondary-default shadow-2xl",
           "inset-x-3 top-1/2 -translate-y-1/2 max-h-[86dvh]",
-          "md:inset-y-3 md:right-3 md:left-auto md:top-3 md:translate-y-0 md:max-h-none md:w-[460px]",
+          "md:inset-y-3 md:right-3 md:left-auto md:top-3 md:translate-y-0 md:max-h-none md:w-[520px]",
           className
         )}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-separator-border px-6 py-4">
-          <div className="min-w-0">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-separator-border bg-background-secondary-default px-6 py-4">
+          <div className="min-w-0 space-y-1">
             <h2 className="truncate font-[family-name:var(--font-bricolage)] text-title-2-semibold text-text-primary">
               {title}
             </h2>
             {subtitle && (
-              <p className="truncate text-caption-1-regular text-text-tertiary mt-0.5">
+              <p className="truncate text-caption-1-regular text-text-tertiary">
                 {subtitle}
               </p>
             )}
+            {headerExtra}
           </div>
           <IconButton
             icon={RiCloseLine}

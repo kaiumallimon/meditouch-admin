@@ -1,5 +1,6 @@
-import type { Document, Sort } from "mongodb";
+import { ObjectId, type Document, type Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
+import { parseUserAgentSummary } from "./audit.privacy";
 import type {
   AuditActivityPoint,
   AuditDistributionItem,
@@ -12,6 +13,17 @@ import type {
 const COLLECTION = "audit_logs";
 
 function mapDoc(doc: Document): AuditLogEntity {
+  const userAgent =
+    typeof doc.userAgent === "string" ? doc.userAgent : undefined;
+  const actor = (doc.actor ?? {}) as AuditLogEntity["actor"];
+  const actorType =
+    actor.type ??
+    (actor.userId
+      ? "authenticated"
+      : doc.category === "security" && !actor.emailMasked
+        ? "system"
+        : "anonymous");
+
   return {
     id: doc._id.toString(),
     timestamp: String(doc.timestamp ?? new Date().toISOString()),
@@ -21,12 +33,20 @@ function mapDoc(doc: Document): AuditLogEntity {
     path: doc.path ?? "",
     statusCode: Number(doc.statusCode ?? 200),
     outcome: doc.outcome ?? "success",
-    actor: doc.actor ?? {},
+    actor: {
+      ...actor,
+      type: actorType,
+    },
     target: doc.target,
+    requestId: typeof doc.requestId === "string" ? doc.requestId : undefined,
     ipMasked: doc.ipMasked,
-    userAgent: doc.userAgent,
+    userAgent,
+    clientInfo: doc.clientInfo ?? parseUserAgentSummary(userAgent),
+    securityContext: doc.securityContext,
     durationMs: Number(doc.durationMs ?? 0),
     errorCode: doc.errorCode,
+    requestMeta: doc.requestMeta,
+    responseMeta: doc.responseMeta,
     metadata: doc.metadata,
   };
 }
@@ -49,6 +69,15 @@ export class AuditRepository {
   ): Promise<void> {
     const db = await getDb();
     await db.collection(COLLECTION).insertOne(entry);
+  }
+
+  async findById(id: string): Promise<AuditLogEntity | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const db = await getDb();
+    const doc = await db
+      .collection(COLLECTION)
+      .findOne({ _id: new ObjectId(id) });
+    return doc ? mapDoc(doc) : null;
   }
 
   async findPaginated(params: AuditQueryParams): Promise<{

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/core/auth/auth";
 import { resolveAdminRole } from "@/core/rbac/permissions";
@@ -6,6 +7,7 @@ import { AuditService } from "@/modules/audit/audit.service";
 import type {
   AuditActor,
   AuditCategory,
+  AuditSecurityContext,
   AuditTarget,
 } from "@/modules/audit/audit.types";
 
@@ -15,28 +17,38 @@ export interface AuditRouteOptions<TContext = unknown> {
   category: AuditCategory;
   action: string;
   resourceType?: string;
-  getTargetId?: (req: NextRequest, context: TContext) => Promise<string | undefined> | string | undefined;
+  getTargetId?: (
+    req: NextRequest,
+    context: TContext
+  ) => Promise<string | undefined> | string | undefined;
 }
 
 async function resolveActor(req: NextRequest): Promise<AuditActor> {
   try {
     const session = await auth.api.getSession({ headers: req.headers });
-    if (!session?.user) return {};
+    if (!session?.user) {
+      return { type: "anonymous" };
+    }
     const user = session.user as {
       id: string;
+      name?: string;
       email?: string;
       role?: string;
       adminRole?: string;
     };
     const role = (user.role as AppRole) || ROLES.USER;
     return {
+      type: "authenticated",
+      name: user.name,
       userId: user.id,
       role,
-      adminRole: role === ROLES.ADMIN ? resolveAdminRole(user.adminRole) : undefined,
+      adminRole:
+        role === ROLES.ADMIN ? resolveAdminRole(user.adminRole) : undefined,
       emailMasked: user.email,
+      sessionIdMasked: session.session?.id,
     };
   } catch {
-    return {};
+    return { type: "anonymous" };
   }
 }
 
@@ -51,13 +63,56 @@ async function extractErrorCode(res: Response): Promise<string | undefined> {
   }
 }
 
+function buildSecurityContext(
+  category: AuditCategory,
+  action: string,
+  statusCode: number,
+  actor: AuditActor,
+  errorCode?: string
+): AuditSecurityContext | undefined {
+  if (category !== "auth" && category !== "security" && statusCode !== 401 && statusCode !== 403) {
+    return undefined;
+  }
+
+  const authOutcome: AuditSecurityContext["authOutcome"] =
+    statusCode === 401 || statusCode === 403
+      ? "denied"
+      : statusCode >= 400
+        ? "failed"
+        : actor.type === "authenticated" || action === "auth.login" || action === "auth.register"
+          ? "authenticated"
+          : undefined;
+
+  const sessionCreated =
+    (action === "auth.login" || action === "auth.register") &&
+    statusCode >= 200 &&
+    statusCode < 300
+      ? true
+      : action === "auth.login" && statusCode >= 400
+        ? false
+        : undefined;
+
+  if (!authOutcome && sessionCreated === undefined && !errorCode) {
+    return undefined;
+  }
+
+  return {
+    authOutcome,
+    sessionCreated,
+    failureReason: errorCode,
+  };
+}
+
 /**
  * Wraps a Next.js App Router API handler to record privacy-safe audit events
- * (actor, action, status, masked IP/email, latency) without blocking the response.
+ * (actor, action, status, masked IP/email/session, latency) without blocking the response.
  */
 export function withAudit<TContext = unknown>(
   options: AuditRouteOptions<TContext>,
-  handler: (req: NextRequest, context: TContext) => Promise<NextResponse> | NextResponse
+  handler: (
+    req: NextRequest,
+    context: TContext
+  ) => Promise<NextResponse> | NextResponse
 ) {
   return async (req: NextRequest, context: TContext): Promise<NextResponse> => {
     const startedAt = performance.now();
@@ -85,6 +140,21 @@ export function withAudit<TContext = unknown>(
           req.headers.get("x-real-ip") ??
           undefined;
 
+        const requestId =
+          req.headers.get("x-request-id") ??
+          req.headers.get("x-vercel-id") ??
+          crypto.randomUUID();
+
+        const queryKeys = Array.from(req.nextUrl.searchParams.keys());
+        const requestMeta: Record<string, unknown> | undefined =
+          queryKeys.length > 0 ? { queryKeys } : undefined;
+
+        const responseMeta: Record<string, unknown> = {
+          statusCode: res.status,
+          contentType: res.headers.get("content-type") ?? undefined,
+          ...(errorCode ? { errorCode } : {}),
+        };
+
         await auditService.record({
           category: options.category,
           action: options.action,
@@ -93,10 +163,20 @@ export function withAudit<TContext = unknown>(
           statusCode: res.status,
           actor,
           target,
+          requestId,
           ip,
           userAgent: req.headers.get("user-agent"),
+          securityContext: buildSecurityContext(
+            options.category,
+            options.action,
+            res.status,
+            actor,
+            errorCode
+          ),
           durationMs,
           errorCode,
+          requestMeta,
+          responseMeta,
         });
       } catch {
         // Never allow audit logging to disrupt API requests

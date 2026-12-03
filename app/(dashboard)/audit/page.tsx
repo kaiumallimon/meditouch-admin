@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { getAdminServerSession } from "@/core/rbac/guard";
-import { ADMIN_PERMISSIONS, hasAdminPermission } from "@/core/rbac/permissions";
+import {
+  ADMIN_PERMISSIONS,
+  getPermissionsForAdminRole,
+  hasAdminPermission,
+} from "@/core/rbac/permissions";
 import { AuditService } from "@/modules/audit/audit.service";
 import type { PaginatedAuditResult } from "@/modules/audit/audit.types";
 import { AuditClient } from "@/components/admin/audit-client";
@@ -33,10 +37,13 @@ export default async function AuditPage() {
   };
 
   try {
-    initialData = await new AuditService().listPaginated({
-      page: 1,
-      limit: 20,
-    });
+    initialData = await new AuditService().listPaginated(
+      {
+        page: 1,
+        limit: 20,
+      },
+      getPermissionsForAdminRole(role)
+    );
   } catch {
     // Keep empty fallback
   }

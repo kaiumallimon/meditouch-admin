@@ -22,13 +22,12 @@ import { StatCards, type Stat } from "@/components/application/dashboard/stat-ca
 import { BarListCard } from "@/components/application/charts/bar-list-card";
 import { LineChartCard } from "@/components/application/charts/line-chart-card";
 import { Chip } from "@/components/base/badges/chip";
-import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { DetailSheet } from "@/components/base/sheet/detail-sheet";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AuditLogDetailsDrawer } from "@/components/admin/audit-log-details-drawer";
 import {
   Table,
   TableBody,
@@ -502,98 +501,10 @@ export function AuditClient({
         </div>
       </div>
 
-      <DetailSheet
-        isOpen={detailLog !== null}
-        onOpenChange={(open) => {
-          if (!open) setDetailLog(null);
-        }}
-        title={detailLog?.action ?? "Audit Event"}
-        subtitle={
-          detailLog ? `${detailLog.method} ${detailLog.path}` : undefined
-        }
-        footer={
-          <Button
-            type="button"
-            variant="primary"
-            size="small"
-            onClick={() => setDetailLog(null)}
-            className="rounded-full px-4"
-          >
-            Close
-          </Button>
-        }
-      >
-        {detailLog && (
-          <div className="space-y-4 text-body-regular">
-            <div className="flex flex-wrap items-center gap-2">
-              <Chip color="purple" variant="bold">
-                {detailLog.category}
-              </Chip>
-              <Chip color={OUTCOME_COLORS[detailLog.outcome]} variant="bold">
-                {detailLog.outcome} ({detailLog.statusCode})
-              </Chip>
-              <Chip color="neutral" variant="subtle">
-                {detailLog.durationMs}ms
-              </Chip>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-separator-border bg-background-tertiary-default p-4">
-              <div>
-                <p className="text-caption-1-regular text-text-tertiary">
-                  Actor (Masked)
-                </p>
-                <p className="text-body-medium text-text-primary mt-0.5 break-all">
-                  {detailLog.actor.emailMasked || "anonymous"}
-                </p>
-              </div>
-              <div>
-                <p className="text-caption-1-regular text-text-tertiary">
-                  Role
-                </p>
-                <p className="text-body-medium text-text-primary mt-0.5">
-                  {detailLog.actor.adminRole || detailLog.actor.role || "—"}
-                </p>
-              </div>
-              <div>
-                <p className="text-caption-1-regular text-text-tertiary">
-                  Target Resource
-                </p>
-                <p className="font-mono text-caption-1-regular text-text-primary mt-0.5 break-all">
-                  {detailLog.target?.resourceType
-                    ? `${detailLog.target.resourceType}:${detailLog.target.resourceId ?? "—"}`
-                    : "—"}
-                </p>
-              </div>
-              <div>
-                <p className="text-caption-1-regular text-text-tertiary">
-                  Masked IP
-                </p>
-                <p className="font-mono text-caption-1-regular text-text-primary mt-0.5">
-                  {detailLog.ipMasked || "—"}
-                </p>
-              </div>
-              {detailLog.errorCode && (
-                <div className="col-span-2">
-                  <p className="text-caption-1-regular text-text-tertiary">
-                    Error Code
-                  </p>
-                  <p className="font-mono text-caption-1-semibold text-text-error-primary mt-0.5">
-                    {detailLog.errorCode}
-                  </p>
-                </div>
-              )}
-              <div className="col-span-2">
-                <p className="text-caption-1-regular text-text-tertiary">
-                  User Agent
-                </p>
-                <p className="text-caption-1-regular text-text-secondary mt-0.5 break-all">
-                  {detailLog.userAgent || "—"}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </DetailSheet>
+      <AuditLogDetailsDrawer
+        log={detailLog}
+        onClose={() => setDetailLog(null)}
+      />
     </div>
   );
 }

@@ -2,7 +2,10 @@ import { NextRequest } from "next/server";
 import { withAudit } from "@/core/audit/with-audit";
 import { fail, ok } from "@/core/http/response";
 import { requireAdminPermission } from "@/core/rbac/guard";
-import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
+import {
+  ADMIN_PERMISSIONS,
+  getPermissionsForAdminRole,
+} from "@/core/rbac/permissions";
 import { AuditService } from "@/modules/audit/audit.service";
 import type {
   AuditCategory,
@@ -28,7 +31,13 @@ export const GET = withAudit(
   { category: "security", action: "audit.list", resourceType: "audit_log" },
   async (req: NextRequest) => {
     try {
-      await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.ADMINS_READ);
+      const actor = await requireAdminPermission(
+        req.headers,
+        ADMIN_PERMISSIONS.ADMINS_READ
+      );
+      const perms = actor.adminRole
+        ? getPermissionsForAdminRole(actor.adminRole)
+        : [];
       const sp = req.nextUrl.searchParams;
       const page = Number(sp.get("page") || "1");
       const limit = Number(sp.get("limit") || "20");
@@ -37,15 +46,18 @@ export const GET = withAudit(
       const sortRaw = sp.get("sort") as AuditSortOption | null;
       const search = sp.get("q") || undefined;
 
-      const result = await service.listPaginated({
-        page: Number.isFinite(page) ? page : 1,
-        limit: Number.isFinite(limit) ? limit : 20,
-        category:
-          catRaw && VALID_CATEGORIES.has(catRaw) ? catRaw : undefined,
-        outcome: outRaw && VALID_OUTCOMES.has(outRaw) ? outRaw : undefined,
-        sort: sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : "newest",
-        search,
-      });
+      const result = await service.listPaginated(
+        {
+          page: Number.isFinite(page) ? page : 1,
+          limit: Number.isFinite(limit) ? limit : 20,
+          category:
+            catRaw && VALID_CATEGORIES.has(catRaw) ? catRaw : undefined,
+          outcome: outRaw && VALID_OUTCOMES.has(outRaw) ? outRaw : undefined,
+          sort: sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : "newest",
+          search,
+        },
+        perms
+      );
       return ok(result);
     } catch (error) {
       return fail(error);
