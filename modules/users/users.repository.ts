@@ -1,8 +1,13 @@
-import { ObjectId, type Document } from "mongodb";
+import { ObjectId, type Document, type Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
 import { resolveAdminRole } from "@/core/rbac/permissions";
 import { ROLES, type AdminRole, type AppRole } from "@/core/rbac/roles";
-import type { PlatformUserEntity } from "./users.types";
+import type {
+  PlatformUserEntity,
+  UserQueryParams,
+  UserSortOption,
+  UserStats,
+} from "./users.types";
 
 const COLLECTION = "user";
 
@@ -23,12 +28,27 @@ function mapUser(doc: Document): PlatformUserEntity {
     role,
     adminRole:
       role === ROLES.ADMIN ? resolveAdminRole(doc.adminRole) : undefined,
+    suspended: Boolean(doc.suspended),
     image: doc.image ?? null,
     createdAt:
       doc.createdAt instanceof Date
         ? doc.createdAt.toISOString()
         : String(doc.createdAt ?? new Date().toISOString()),
   };
+}
+
+function getSortSpec(sort?: UserSortOption): Sort {
+  switch (sort) {
+    case "oldest":
+      return { createdAt: 1 };
+    case "name_asc":
+      return { name: 1 };
+    case "role_asc":
+      return { role: 1, createdAt: -1 };
+    case "newest":
+    default:
+      return { createdAt: -1 };
+  }
 }
 
 export class UsersRepository {
@@ -51,6 +71,103 @@ export class UsersRepository {
       .sort({ createdAt: -1 })
       .toArray();
     return docs.map(mapUser);
+  }
+
+  async findPaginated(params: UserQueryParams): Promise<{
+    items: PlatformUserEntity[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const db = await getDb();
+    const page = Math.max(1, Math.floor(params.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(params.limit ?? 10)));
+
+    const filter: Record<string, unknown> = {};
+    if (params.role) {
+      filter.role = params.role;
+    }
+    if (params.search) {
+      filter.$or = [
+        { name: { $regex: params.search, $options: "i" } },
+        { email: { $regex: params.search, $options: "i" } },
+      ];
+    }
+
+    const col = db.collection(COLLECTION);
+    const hasFilter = Object.keys(filter).length > 0;
+    const [total, docs] = await Promise.all([
+      hasFilter ? col.countDocuments(filter) : col.estimatedDocumentCount(),
+      col
+        .find(filter)
+        .sort(getSortSpec(params.sort))
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    return {
+      items: docs.map(mapUser),
+      total,
+      page,
+      limit,
+      totalPages,
+    };
+  }
+
+  async getStats(): Promise<UserStats> {
+    const db = await getDb();
+    const col = db.collection(COLLECTION);
+    const [totalUsers, patientsCount, doctorsCount, adminsCount] =
+      await Promise.all([
+        col.estimatedDocumentCount(),
+        col.countDocuments({ role: ROLES.USER }),
+        col.countDocuments({ role: ROLES.DOCTOR }),
+        col.countDocuments({ role: ROLES.ADMIN }),
+      ]);
+
+    return {
+      totalUsers,
+      patientsCount,
+      doctorsCount,
+      adminsCount,
+    };
+  }
+
+  async setSuspended(
+    id: string,
+    suspended: boolean
+  ): Promise<PlatformUserEntity | null> {
+    const db = await getDb();
+    const res = await db
+      .collection(COLLECTION)
+      .findOneAndUpdate(
+        buildIdFilter(id),
+        { $set: { suspended, updatedAt: new Date() } },
+        { returnDocument: "after" }
+      );
+    if (!res) return null;
+
+    const mapped = mapUser(res);
+    if (mapped.role === ROLES.DOCTOR) {
+      await db.collection("doctors").updateMany(
+        { userId: mapped.id },
+        {
+          $set: {
+            status: suspended ? "suspended" : "active",
+            updatedAt: new Date().toISOString(),
+          },
+        }
+      );
+    }
+
+    if (suspended) {
+      await db.collection("session").deleteMany({ userId: mapped.id });
+    }
+
+    return mapped;
   }
 
   async findById(id: string): Promise<PlatformUserEntity | null> {

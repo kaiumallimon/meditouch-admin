@@ -46,6 +46,12 @@ export async function ensureMongoIndexes(db: Db): Promise<void> {
     safeCreateIndex(db, "user", { id: 1 }),
     safeCreateIndex(db, "user", { email: 1 }),
     safeCreateIndex(db, "user", { role: 1 }),
+    safeCreateIndex(db, "user", { createdAt: -1 }),
+    safeCreateIndex(db, "user", { name: 1 }),
+    safeCreateIndex(db, "user", { role: 1, createdAt: -1 }),
+    safeCreateIndex(db, "user", { role: 1, name: 1 }),
+    safeCreateIndex(db, "user", { suspended: 1 }),
+    safeCreateIndex(db, "user", { name: "text", email: "text" }),
     safeCreateIndex(db, "session", { userId: 1 }),
     safeCreateIndex(db, "session", { token: 1 }),
 

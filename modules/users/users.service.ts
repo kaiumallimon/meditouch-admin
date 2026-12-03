@@ -8,7 +8,11 @@ import {
   type CreateAdminInput,
   type UpdateAdminRoleInput,
 } from "./users.schema";
-import type { PlatformUserEntity } from "./users.types";
+import type {
+  PaginatedUsersResult,
+  PlatformUserEntity,
+  UserQueryParams,
+} from "./users.types";
 
 export class UsersService {
   constructor(private readonly repo = new UsersRepository()) {}
@@ -18,6 +22,45 @@ export class UsersService {
     search?: string
   ): Promise<PlatformUserEntity[]> {
     return this.repo.findAll(role, search?.trim());
+  }
+
+  async listPaginated(params: UserQueryParams): Promise<PaginatedUsersResult> {
+    const [paginated, stats] = await Promise.all([
+      this.repo.findPaginated({
+        ...params,
+        search: params.search?.trim() || undefined,
+      }),
+      this.repo.getStats(),
+    ]);
+    return {
+      ...paginated,
+      stats,
+    };
+  }
+
+  async setUserSuspended(
+    targetId: string,
+    actorUserId: string,
+    suspended: boolean
+  ): Promise<PlatformUserEntity> {
+    const target = await this.repo.findById(targetId);
+    if (!target) {
+      throw new AppError(404, "Account not found", "NOT_FOUND");
+    }
+
+    if (target.id === actorUserId && suspended) {
+      throw new AppError(
+        400,
+        "You cannot suspend your own active account.",
+        "CANNOT_SELF_SUSPEND"
+      );
+    }
+
+    const updated = await this.repo.setSuspended(targetId, suspended);
+    if (!updated) {
+      throw new AppError(404, "Account not found", "NOT_FOUND");
+    }
+    return updated;
   }
 
   async listAdmins(search?: string): Promise<PlatformUserEntity[]> {

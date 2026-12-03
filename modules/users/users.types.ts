@@ -7,6 +7,33 @@ export interface PlatformUserEntity {
   phone?: string;
   role: AppRole;
   adminRole?: AdminRole;
+  suspended: boolean;
   image?: string | null;
   createdAt: string;
+}
+
+export type UserSortOption = "newest" | "oldest" | "name_asc" | "role_asc";
+
+export interface UserQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: AppRole;
+  sort?: UserSortOption;
+}
+
+export interface UserStats {
+  totalUsers: number;
+  patientsCount: number;
+  doctorsCount: number;
+  adminsCount: number;
+}
+
+export interface PaginatedUsersResult {
+  items: PlatformUserEntity[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: UserStats;
 }

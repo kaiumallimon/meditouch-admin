@@ -1,16 +1,51 @@
 "use client";
 
-import { useState } from "react";
-import { RiDeleteBinLine, RiGroupLine } from "@remixicon/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  RiCheckboxCircleLine,
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiForbidLine,
+  RiGroupFill,
+  RiGroupLine,
+  RiLayoutGridLine,
+  RiMore2Fill,
+  RiShieldUserFill,
+  RiStethoscopeFill,
+  RiTableLine,
+  RiUserHeartFill,
+} from "@remixicon/react";
 import { ADMIN_ROLE_LABELS } from "@/core/rbac/permissions";
 import { ROLES, type AppRole } from "@/core/rbac/roles";
-import type { PlatformUserEntity } from "@/modules/users/users.types";
+import type {
+  PaginatedUsersResult,
+  PlatformUserEntity,
+  UserSortOption,
+} from "@/modules/users/users.types";
+import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import {
+  Dropdown,
+  DropdownDivider,
+  DropdownItem,
+  DropdownPopover,
+  DropdownTrigger,
+} from "@/components/base/dropdown/dropdown";
+import {
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+} from "@/components/base/modal/modal";
+import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Spinner } from "@/components/base/spinner/spinner";
 import {
   Table,
   TableBody,
@@ -19,91 +54,369 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/base/table/table";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 
 interface UsersClientProps {
-  initialUsers: PlatformUserEntity[];
+  initialData: PaginatedUsersResult;
   currentUserId: string;
   canDelete: boolean;
 }
 
-const ROLE_CHIP_COLORS: Record<AppRole, "purple" | "blue" | "lime"> = {
+const ROLE_CHIP_COLORS: Record<AppRole, "lime" | "blue" | "purple"> = {
+  user: "blue",
+  doctor: "lime",
   admin: "purple",
-  doctor: "blue",
-  user: "lime",
 };
 
 export function UsersClient({
-  initialUsers,
+  initialData,
   currentUserId,
   canDelete,
 }: UsersClientProps) {
-  const [users, setUsers] = useState(initialUsers);
-  const [search, setSearch] = useState("");
+  const [data, setData] = useState<PaginatedUsersResult>(initialData);
+  const [loading, setLoading] = useState(false);
+
+  // Server-side query state
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [sort, setSort] = useState<UserSortOption>("newest");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  // View switch & selection
+  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [bulkSuspending, setBulkSuspending] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { type: "single"; user: PlatformUserEntity }
+    | { type: "bulk"; ids: string[] }
+    | null
+  >(null);
+  const [confirmDeleting, setConfirmDeleting] = useState(false);
 
-  const filtered = users.filter((u) => {
-    const matchesRole = roleFilter === "all" || u.role === roleFilter;
-    const q = search.toLowerCase();
-    const matchesQuery =
-      u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
-    return matchesRole && matchesQuery;
-  });
+  const isFirstRender = useRef(true);
 
-  async function handleDelete(id: string) {
-    setDeletingId(id);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchUsers = useCallback(
+    async (
+      targetPage: number,
+      targetLimit: number,
+      targetQuery: string,
+      targetRole: string,
+      targetSort: UserSortOption
+    ) => {
+      setLoading(true);
+      try {
+        const sp = new URLSearchParams();
+        sp.set("page", String(targetPage));
+        sp.set("limit", String(targetLimit));
+        sp.set("sort", targetSort);
+        if (targetQuery) sp.set("q", targetQuery);
+        if (targetRole && targetRole !== "all") {
+          sp.set("role", targetRole);
+        }
+
+        const res = await fetch(`/api/v1/admin/users?${sp.toString()}`);
+        const json = (await res.json()) as {
+          success: boolean;
+          data?: PaginatedUsersResult;
+          error?: { message: string };
+        };
+        if (!res.ok || !json.success || !json.data) {
+          throw new Error(json.error?.message || "Failed to load accounts");
+        }
+        setData(json.data);
+        setSelectedIds(new Set());
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Failed to load accounts"
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setPage(1);
+    void fetchUsers(1, limit, debouncedSearch, roleFilter, sort);
+  }, [debouncedSearch, roleFilter, sort, limit, fetchUsers]);
+
+  function handlePageChange(nextPage: number) {
+    setPage(nextPage);
+    void fetchUsers(nextPage, limit, debouncedSearch, roleFilter, sort);
+  }
+
+  const selectableIds = data.items
+    .filter((u) => u.id !== currentUserId)
+    .map((u) => u.id);
+  const selectedOnPage = selectableIds.filter((id) =>
+    selectedIds.has(id)
+  ).length;
+  const allSelected =
+    selectableIds.length > 0 && selectedOnPage === selectableIds.length;
+  const someSelected =
+    selectedOnPage > 0 && selectedOnPage < selectableIds.length;
+
+  function toggleSelectAll() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of selectableIds) next.delete(id);
+      } else {
+        for (const id of selectableIds) next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectOne(id: string) {
+    if (id === currentUserId) return;
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleToggleSuspended(user: PlatformUserEntity) {
+    const nextSuspended = !user.suspended;
+    setTogglingId(user.id);
     try {
-      const res = await fetch(`/api/v1/admin/users/${id}`, {
-        method: "DELETE",
+      const res = await fetch(`/api/v1/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ suspended: nextSuspended }),
       });
       const json = (await res.json()) as {
         success: boolean;
+        data?: PlatformUserEntity;
         error?: { message: string };
       };
-      if (!res.ok || !json.success) {
-        throw new Error(json.error?.message || "Failed to delete user");
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || "Failed to update account status");
       }
-      setUsers((prev) => prev.filter((u) => u.id !== id));
-      toast.success("Account deleted");
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === user.id ? json.data! : item
+        ),
+      }));
+      toast.success(
+        nextSuspended
+          ? `${user.name}'s account has been suspended`
+          : `${user.name}'s account has been activated`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Status update failed"
+      );
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  async function handleBulkSuspend() {
+    const ids = Array.from(selectedIds).filter((id) => id !== currentUserId);
+    if (ids.length === 0) return;
+    setBulkSuspending(true);
+    try {
+      const results = await Promise.all(
+        ids.map((id) =>
+          fetch(`/api/v1/admin/users/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ suspended: true }),
+          })
+        )
+      );
+      const okCount = results.filter((r) => r.ok).length;
+      if (okCount === 0) {
+        throw new Error("Failed to suspend selected accounts");
+      }
+      toast.success(
+        `Suspended ${okCount} ${okCount === 1 ? "account" : "accounts"}`
+      );
+      setSelectedIds(new Set());
+      void fetchUsers(page, limit, debouncedSearch, roleFilter, sort);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Bulk suspend failed");
+    } finally {
+      setBulkSuspending(false);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setConfirmDeleting(true);
+    try {
+      if (deleteTarget.type === "single") {
+        const id = deleteTarget.user.id;
+        setDeletingId(id);
+        const res = await fetch(`/api/v1/admin/users/${id}`, {
+          method: "DELETE",
+        });
+        const json = (await res.json()) as {
+          success: boolean;
+          error?: { message: string };
+        };
+        if (!res.ok || !json.success) {
+          throw new Error(json.error?.message || "Failed to delete account");
+        }
+        toast.success(`${deleteTarget.user.name} removed`);
+        const nextPage =
+          data.items.length === 1 && page > 1 ? page - 1 : page;
+        setPage(nextPage);
+        setDeleteTarget(null);
+        void fetchUsers(nextPage, limit, debouncedSearch, roleFilter, sort);
+      } else {
+        const ids = deleteTarget.ids.filter((id) => id !== currentUserId);
+        const results = await Promise.all(
+          ids.map((id) =>
+            fetch(`/api/v1/admin/users/${id}`, { method: "DELETE" })
+          )
+        );
+        const failed = results.filter((r) => !r.ok).length;
+        if (failed === results.length) {
+          throw new Error("Failed to delete selected accounts");
+        }
+        toast.success(
+          failed > 0
+            ? `Deleted ${results.length - failed} accounts (${failed} failed)`
+            : `Deleted ${results.length} ${results.length === 1 ? "account" : "accounts"}`
+        );
+        setSelectedIds(new Set());
+        setDeleteTarget(null);
+        const remaining = data.items.length - (results.length - failed);
+        const nextPage = remaining <= 0 && page > 1 ? page - 1 : page;
+        setPage(nextPage);
+        void fetchUsers(nextPage, limit, debouncedSearch, roleFilter, sort);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setDeletingId(null);
+      setConfirmDeleting(false);
     }
   }
 
+  function renderActionsMenu(user: PlatformUserEntity) {
+    if (!canDelete) return null;
+    const isSelf = user.id === currentUserId;
+    const isBusy = deletingId === user.id || togglingId === user.id;
+
+    return (
+      <Dropdown>
+        <DropdownTrigger
+          aria-label={`Actions for ${user.name}`}
+          isDisabled={isBusy || isSelf}
+          className="inline-flex size-8 items-center justify-center rounded-full text-foreground-icon-secondary hover:bg-background-tertiary-hover hover:text-foreground-icon-primary transition-colors disabled:opacity-40"
+        >
+          <RiMore2Fill className="size-4" />
+        </DropdownTrigger>
+        <DropdownPopover
+          aria-label="Account actions"
+          placement="bottom end"
+          variant="compact"
+          className="w-48"
+        >
+          <DropdownItem
+            onSelect={() => handleToggleSuspended(user)}
+            className="flex items-center gap-2"
+          >
+            {user.suspended ? (
+              <>
+                <RiCheckboxCircleLine className="size-4 text-status-lime-text shrink-0" />
+                <span>Activate account</span>
+              </>
+            ) : (
+              <>
+                <RiForbidLine className="size-4 text-status-orange-text shrink-0" />
+                <span>Suspend account</span>
+              </>
+            )}
+          </DropdownItem>
+          <DropdownDivider />
+          <DropdownItem
+            onSelect={() => setDeleteTarget({ type: "single", user })}
+            className="flex items-center gap-2 text-text-error-primary"
+          >
+            <RiDeleteBinLine className="size-4 shrink-0" />
+            <span>Delete account</span>
+          </DropdownItem>
+        </DropdownPopover>
+      </Dropdown>
+    );
+  }
+
+  const statsCards: Stat[] = [
+    {
+      icon: RiGroupFill,
+      label: "Total Accounts",
+      value: data.stats.totalUsers.toLocaleString(),
+      delta: "All Panels",
+      deltaColor: "neutral",
+      tone: "purple",
+      caption: "Registered platform accounts",
+    },
+    {
+      icon: RiUserHeartFill,
+      label: "Patients",
+      value: data.stats.patientsCount.toLocaleString(),
+      delta: "user",
+      deltaColor: "lime",
+      tone: "blue",
+      caption: "Flutter patient app users",
+    },
+    {
+      icon: RiStethoscopeFill,
+      label: "Doctors",
+      value: data.stats.doctorsCount.toLocaleString(),
+      delta: "doctor",
+      deltaColor: "lime",
+      tone: "orange",
+      caption: "Verified medical accounts",
+    },
+    {
+      icon: RiShieldUserFill,
+      label: "Admins",
+      value: data.stats.adminsCount.toLocaleString(),
+      delta: "RBAC",
+      deltaColor: "neutral",
+      tone: "purple",
+      caption: "Web console administrators",
+    },
+  ];
+
+  const startIndex = data.total === 0 ? 0 : (data.page - 1) * data.limit + 1;
+  const endIndex = Math.min(data.page * data.limit, data.total);
+
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-6 pb-12">
+      {/* 1. Pinned Header */}
       <PageHeader
         title="Platform Users"
         subtitle="View all registered accounts across Admin Web, Flutter Patient, and Flutter Doctor panels."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              aria-label="Filter by role"
-              selectedKey={roleFilter}
-              onSelectionChange={(k) => setRoleFilter(String(k) || "all")}
-              size="sm"
-              triggerClassName="rounded-full px-3.5 min-w-[150px] justify-between"
-            >
-              <SelectItem id="all">All Roles</SelectItem>
-              <SelectItem id={ROLES.USER}>Patients (user)</SelectItem>
-              <SelectItem id={ROLES.DOCTOR}>Doctors (doctor)</SelectItem>
-              <SelectItem id={ROLES.ADMIN}>Admins (admin)</SelectItem>
-            </Select>
-
-            <SearchField
-              aria-label="Search users"
-              placeholder="Search by name or email..."
-              value={search}
-              onChange={setSearch}
-              className="w-full sm:w-64"
-            />
-          </div>
-        }
       />
 
+      {/* 2. Breadcrumbs */}
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -111,86 +424,500 @@ export function UsersClient({
         ]}
       />
 
-      <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
-        <div className="mb-3 px-2 text-title-2-semibold text-text-primary">
-          Accounts ({filtered.length})
+      {/* 3. Stats Cards */}
+      <StatCards variant="footer" stats={statsCards} />
+
+      {/* 4. Unified BoardUI Table/Grid Card with Search, Filter, Sort, Switch & Pagination */}
+      <div className="w-full rounded-3xl border border-separator-border bg-background-secondary-default p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
+        {/* Card Top Toolbar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <p className="text-caption-1-regular text-text-tertiary">
+              Total Results
+            </p>
+            <p className="text-body-medium font-semibold text-text-primary">
+              {data.total.toLocaleString()}{" "}
+              {data.total === 1 ? "account" : "accounts"}
+            </p>
+          </div>
+
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+            <SearchField
+              aria-label="Search accounts"
+              placeholder="Search name or email..."
+              value={searchInput}
+              onChange={setSearchInput}
+              className="w-full sm:w-64"
+            />
+
+            <Select
+              aria-label="Filter by role"
+              selectedKey={roleFilter}
+              onSelectionChange={(k) => setRoleFilter(String(k) || "all")}
+              size="sm"
+              triggerClassName="rounded-full px-3.5 min-w-[160px] justify-between"
+            >
+              <SelectItem id="all">All Roles</SelectItem>
+              <SelectItem id={ROLES.USER}>Patients (user)</SelectItem>
+              <SelectItem id={ROLES.DOCTOR}>Doctors (doctor)</SelectItem>
+              <SelectItem id={ROLES.ADMIN}>Admins (admin)</SelectItem>
+            </Select>
+
+            <Select
+              aria-label="Sort accounts"
+              selectedKey={sort}
+              onSelectionChange={(k) =>
+                setSort((String(k) as UserSortOption) || "newest")
+              }
+              size="sm"
+              triggerClassName="rounded-full px-3.5 min-w-[155px] justify-between"
+            >
+              <SelectItem id="newest">Newest First</SelectItem>
+              <SelectItem id="oldest">Oldest First</SelectItem>
+              <SelectItem id="name_asc">Name (A-Z)</SelectItem>
+              <SelectItem id="role_asc">Panel Role</SelectItem>
+            </Select>
+
+            <PillTabList
+              aria-label="View mode"
+              className="shrink-0"
+            >
+              <PillTab
+                icon={RiTableLine}
+                isSelected={viewMode === "table"}
+                onSelect={() => setViewMode("table")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Table view</span>
+              </PillTab>
+              <PillTab
+                icon={RiLayoutGridLine}
+                isSelected={viewMode === "grid"}
+                onSelect={() => setViewMode("grid")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Grid view</span>
+              </PillTab>
+            </PillTabList>
+          </div>
         </div>
 
-        <Table aria-label="Platform users table" size="sm">
-          <TableHeader>
-            <TableColumn isRowHeader>Account</TableColumn>
-            <TableColumn>Panel Role</TableColumn>
-            <TableColumn>Admin RBAC</TableColumn>
-            <TableColumn>Phone</TableColumn>
-            <TableColumn>Joined</TableColumn>
-            {canDelete && <TableColumn>Action</TableColumn>}
-          </TableHeader>
-          <TableBody
-            items={filtered}
-            renderEmptyState={() => (
-              <div className="py-8 text-center text-body-regular text-text-tertiary">
-                No accounts found.
-              </div>
-            )}
-          >
-            {(u) => {
-              const isSelf = u.id === currentUserId;
-              return (
-                <TableRow key={u.id}>
-                  <TableCell>
+        {/* Table or Grid View with Skeleton Loader */}
+        {viewMode === "table" ? (
+          <div className="rounded-2xl border border-separator-border overflow-hidden">
+            {loading ? (
+              <div aria-busy="true" className="space-y-2 p-3">
+                {Array.from({ length: Math.min(limit, 8) }).map((_, idx) => (
+                  <div
+                    key={`skeleton-user-${idx}`}
+                    className="flex items-center justify-between gap-4 border-b border-separator-border py-3.5 px-2 last:border-b-0"
+                  >
                     <div className="flex items-center gap-3">
-                      <Avatar
-                        size="sm"
-                        src={u.image || undefined}
-                        initials={u.name.slice(0, 2).toUpperCase()}
-                      />
-                      <div>
-                        <div className="text-body-medium text-text-primary">
-                          {u.name}
-                        </div>
-                        <div className="text-caption-1-regular text-text-tertiary">
-                          {u.email}
-                        </div>
+                      <Skeleton shape="circle" className="size-10 shrink-0" />
+                      <div className="space-y-1.5">
+                        <Skeleton shape="text" className="h-4 w-36" />
+                        <Skeleton shape="text" className="h-3 w-44 opacity-60" />
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <Chip color={ROLE_CHIP_COLORS[u.role]} variant="subtle">
-                      {u.role}
-                    </Chip>
-                  </TableCell>
-                  <TableCell>
-                    {u.adminRole ? (
-                      <Chip color="purple" variant="subtle">
-                        {ADMIN_ROLE_LABELS[u.adminRole]}
-                      </Chip>
-                    ) : (
-                      <span className="text-caption-1-regular text-text-tertiary">
-                        —
-                      </span>
+                    <Skeleton shape="rect" className="h-6 w-20 rounded-md" />
+                    <Skeleton shape="rect" className="h-6 w-24 rounded-md" />
+                    <Skeleton shape="text" className="h-4 w-24" />
+                    <Skeleton shape="text" className="h-4 w-20" />
+                    {canDelete && (
+                      <Skeleton shape="circle" className="size-8 shrink-0" />
                     )}
-                  </TableCell>
-                  <TableCell>{u.phone || "—"}</TableCell>
-                  <TableCell className="text-caption-1-regular text-text-tertiary">
-                    {new Date(u.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  {canDelete && (
-                    <TableCell>
-                      <IconButton
-                        icon={RiDeleteBinLine}
-                        size="small"
-                        aria-label="Delete user"
-                        disabled={isSelf || deletingId === u.id}
-                        onClick={() => handleDelete(u.id)}
-                      />
-                    </TableCell>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Table
+                aria-label="Platform users table"
+                size="md"
+                selectionMode="multiple"
+                selectedKeys={selectedIds}
+                onSelectionChange={(keys) => {
+                  if (keys === "all") {
+                    setSelectedIds(new Set(selectableIds));
+                  } else {
+                    const next = new Set(Array.from(keys, String));
+                    next.delete(currentUserId);
+                    setSelectedIds(next);
+                  }
+                }}
+              >
+                <TableHeader>
+                  <TableColumn className="w-10">
+                    <Checkbox
+                      slot="selection"
+                      aria-label="Select all accounts"
+                    />
+                  </TableColumn>
+                  <TableColumn isRowHeader>Account</TableColumn>
+                  <TableColumn>Panel Role</TableColumn>
+                  <TableColumn>Admin RBAC</TableColumn>
+                  <TableColumn>Status</TableColumn>
+                  <TableColumn>Joined</TableColumn>
+                  {canDelete && <TableColumn>Actions</TableColumn>}
+                </TableHeader>
+                <TableBody
+                  items={data.items}
+                  renderEmptyState={() => (
+                    <div className="py-12 text-center">
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                        <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                          <RiGroupLine className="size-6" />
+                        </div>
+                        <span className="text-body-medium font-semibold text-text-primary">
+                          No accounts found
+                        </span>
+                        <p className="text-body-2-regular text-text-secondary">
+                          No accounts matched your active search or role filter.
+                        </p>
+                      </div>
+                    </div>
                   )}
-                </TableRow>
-              );
-            }}
-          </TableBody>
-        </Table>
+                >
+                  {(u) => (
+                    <TableRow key={u.id}>
+                      <TableCell>
+                        <Checkbox
+                          slot="selection"
+                          isDisabled={u.id === currentUserId}
+                          aria-label={`Select ${u.name}`}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-3.5">
+                          <Avatar
+                            size="lg"
+                            src={u.image || undefined}
+                            initials={u.name.slice(0, 2).toUpperCase()}
+                            className="size-11 text-body-medium ring-1 ring-separator-border"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-body-medium font-medium text-text-primary">
+                              {u.name}
+                            </div>
+                            <div className="text-caption-1-regular text-text-tertiary">
+                              {u.email}
+                              {u.phone ? ` • ${u.phone}` : ""}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Chip color={ROLE_CHIP_COLORS[u.role]} variant="bold">
+                          {u.role}
+                        </Chip>
+                      </TableCell>
+                      <TableCell>
+                        {u.adminRole ? (
+                          <Chip color="purple" variant="subtle">
+                            {ADMIN_ROLE_LABELS[u.adminRole]}
+                          </Chip>
+                        ) : (
+                          <span className="text-caption-1-regular text-text-tertiary">
+                            —
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          color={u.suspended ? "rose" : "lime"}
+                          variant="bold"
+                        >
+                          {u.suspended ? "Suspended" : "Active"}
+                        </Chip>
+                      </TableCell>
+                      <TableCell className="text-caption-1-regular text-text-secondary">
+                        {new Date(u.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      {canDelete && (
+                        <TableCell>{renderActionsMenu(u)}</TableCell>
+                      )}
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        ) : (
+          <div>
+            {loading ? (
+              <div
+                aria-busy="true"
+                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {Array.from({ length: Math.min(limit, 6) }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="rounded-2xl border border-separator-border p-4 space-y-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Skeleton shape="circle" className="size-11 shrink-0" />
+                      <div className="space-y-1.5 flex-1">
+                        <Skeleton shape="text" className="h-4 w-32" />
+                        <Skeleton shape="text" className="h-3 w-40" />
+                      </div>
+                    </div>
+                    <Skeleton shape="rect" className="h-6 w-28 rounded-full" />
+                    <div className="flex justify-between pt-2">
+                      <Skeleton shape="text" className="h-4 w-20" />
+                      <Skeleton shape="text" className="h-4 w-16" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : data.items.length === 0 ? (
+              <div className="py-12 text-center">
+                <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                  <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                    <RiGroupLine className="size-6" />
+                  </div>
+                  <span className="text-body-medium font-semibold text-text-primary">
+                    No accounts found
+                  </span>
+                  <p className="text-body-2-regular text-text-secondary">
+                    No accounts matched your active search or role filter.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <Checkbox
+                    isSelected={allSelected}
+                    isIndeterminate={someSelected}
+                    onChange={toggleSelectAll}
+                    size="sm"
+                  >
+                    <span className="text-caption-1-medium text-text-secondary">
+                      {allSelected
+                        ? "All selected on this page"
+                        : someSelected
+                          ? `${selectedOnPage} selected on this page`
+                          : "Select all on this page"}
+                    </span>
+                  </Checkbox>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.items.map((u) => {
+                    const isSelf = u.id === currentUserId;
+                    const isChecked = selectedIds.has(u.id);
+                    return (
+                      <div
+                        key={u.id}
+                        className={`flex flex-col justify-between gap-4 rounded-2xl border bg-background-tertiary-default p-4 transition-colors ${
+                          isChecked
+                            ? "border-accent-500/70 ring-1 ring-accent-500/30"
+                            : "border-separator-border"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Checkbox
+                              aria-label={`Select ${u.name}`}
+                              isDisabled={isSelf}
+                              isSelected={isChecked}
+                              onChange={() => toggleSelectOne(u.id)}
+                            />
+                            <Avatar
+                              size="lg"
+                              src={u.image || undefined}
+                              initials={u.name.slice(0, 2).toUpperCase()}
+                              className="size-14 text-title-2-semibold ring-1 ring-separator-border"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-body-medium font-semibold text-text-primary">
+                                {u.name}
+                              </p>
+                              <p className="truncate text-caption-1-regular text-text-tertiary">
+                                {u.email}
+                              </p>
+                              {u.phone && (
+                                <p className="text-caption-1-regular text-text-tertiary">
+                                  {u.phone}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          {renderActionsMenu(u)}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Chip color={ROLE_CHIP_COLORS[u.role]} variant="bold">
+                            {u.role}
+                          </Chip>
+                          <Chip
+                            color={u.suspended ? "rose" : "lime"}
+                            variant="bold"
+                          >
+                            {u.suspended ? "Suspended" : "Active"}
+                          </Chip>
+                          {u.adminRole && (
+                            <Chip color="purple" variant="subtle">
+                              {ADMIN_ROLE_LABELS[u.adminRole]}
+                            </Chip>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-separator-border pt-3 text-caption-1-regular text-text-secondary">
+                          <span>Joined</span>
+                          <span>
+                            {new Date(u.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Pagination & Per-page Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border pt-4">
+          <div className="flex items-center gap-3">
+            <span className="text-caption-1-regular text-text-secondary">
+              Showing{" "}
+              <span className="font-medium text-text-primary">
+                {startIndex.toLocaleString()}
+              </span>{" "}
+              to{" "}
+              <span className="font-medium text-text-primary">
+                {endIndex.toLocaleString()}
+              </span>{" "}
+              of{" "}
+              <span className="font-medium text-text-primary">
+                {data.total.toLocaleString()}
+              </span>
+            </span>
+
+            <Select
+              aria-label="Rows per page"
+              selectedKey={String(limit)}
+              onSelectionChange={(k) => setLimit(Number(k) || 10)}
+              size="sm"
+              triggerClassName="rounded-full px-3 min-w-[95px] justify-between"
+            >
+              <SelectItem id="10">10 / page</SelectItem>
+              <SelectItem id="25">25 / page</SelectItem>
+              <SelectItem id="50">50 / page</SelectItem>
+            </Select>
+          </div>
+
+          <div className="w-full sm:w-auto">
+            <Pagination
+              page={data.page}
+              totalPages={data.totalPages}
+              onChange={handlePageChange}
+            />
+          </div>
+        </div>
       </div>
+
+      {/* Floating Bulk Action Bar */}
+      {selectedIds.size > 0 && canDelete && (
+        <div
+          role="region"
+          aria-label="Bulk selection actions"
+          className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-separator-border bg-background-secondary-default/95 px-4 py-2.5 shadow-xl backdrop-blur-md"
+        >
+          <span className="text-body-medium font-semibold text-text-primary whitespace-nowrap pl-1">
+            {selectedIds.size} selected
+          </span>
+
+          <div className="h-4 w-px bg-separator-border" aria-hidden />
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="small"
+            leadingIcon={RiForbidLine}
+            disabled={bulkSuspending || confirmDeleting}
+            onClick={handleBulkSuspend}
+            className="rounded-full px-3.5"
+          >
+            {bulkSuspending ? "Suspending..." : "Suspend"}
+          </Button>
+
+          <Button
+            type="button"
+            variant="danger"
+            size="small"
+            leadingIcon={RiDeleteBinLine}
+            disabled={bulkSuspending || confirmDeleting}
+            onClick={() =>
+              setDeleteTarget({ type: "bulk", ids: Array.from(selectedIds) })
+            }
+            className="rounded-full px-3.5"
+          >
+            Delete
+          </Button>
+
+          <IconButton
+            icon={RiCloseLine}
+            size="small"
+            aria-label="Clear selection"
+            onClick={() => setSelectedIds(new Set())}
+          />
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal (Single & Bulk) */}
+      <Modal
+        isOpen={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !confirmDeleting) setDeleteTarget(null);
+        }}
+        size="sm"
+        isDismissable={!confirmDeleting}
+      >
+        <ModalHeader
+          title={
+            deleteTarget?.type === "bulk"
+              ? `Delete ${deleteTarget.ids.length} ${deleteTarget.ids.length === 1 ? "Account" : "Accounts"}?`
+              : "Delete Account?"
+          }
+          className="border-b border-separator-border pb-3"
+        />
+        <ModalBody className="py-4">
+          <p className="text-body-regular text-text-secondary">
+            {deleteTarget?.type === "bulk"
+              ? `Are you sure you want to permanently delete ${deleteTarget.ids.length} selected ${deleteTarget.ids.length === 1 ? "account" : "accounts"}? Their sessions and login access will be removed and cannot be recovered.`
+              : `Are you sure you want to permanently delete ${deleteTarget?.user.name ?? "this account"}? Their sessions and login access will be removed and cannot be recovered.`}
+          </p>
+        </ModalBody>
+        <ModalFooter className="border-t border-separator-border pt-3">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={confirmDeleting}
+            onClick={() => setDeleteTarget(null)}
+            className="rounded-full px-4"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            disabled={confirmDeleting}
+            onClick={handleConfirmDelete}
+            className="rounded-full px-5"
+          >
+            {confirmDeleting ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner size="sm" />
+                Deleting...
+              </span>
+            ) : (
+              "Confirm Delete"
+            )}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </div>
   );
 }
