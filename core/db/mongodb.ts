@@ -2,6 +2,7 @@ import { MongoClient, type Db } from "mongodb";
 
 declare global {
   var __mongoClientPromise: Promise<MongoClient> | undefined;
+  var __mongoSyncClient: MongoClient | undefined;
 }
 
 function getMongoUri(): string {
@@ -30,15 +31,17 @@ export async function getDb(): Promise<Db> {
 }
 
 /**
- * Synchronous client accessor for Better Auth's MongoDB adapter.
- * Connects lazily on first query.
+ * Singleton synchronous client accessor for Better Auth's MongoDB adapter.
+ * Cached on globalThis to prevent connection pool leaks across Next.js HMR reloads.
  */
 export function createLazyMongoDb(): Db {
   const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/meditouch";
   const dbName = process.env.MONGODB_DB_NAME || "meditouch";
-  const client = new MongoClient(uri, {
-    maxPoolSize: 20,
-    minPoolSize: 2,
-  });
-  return client.db(dbName);
+  if (!globalThis.__mongoSyncClient) {
+    globalThis.__mongoSyncClient = new MongoClient(uri, {
+      maxPoolSize: 20,
+      minPoolSize: 2,
+    });
+  }
+  return globalThis.__mongoSyncClient.db(dbName);
 }

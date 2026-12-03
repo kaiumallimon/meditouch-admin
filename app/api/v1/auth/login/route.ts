@@ -101,10 +101,12 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
 
-    // Forward Better Auth session cookies for web_admin
-    const setCookie = authResponse.headers.get("set-cookie");
-    if (setCookie && parsed.panel === PANELS.WEB_ADMIN) {
-      response.headers.set("set-cookie", setCookie);
+    // Forward all Better Auth Set-Cookie headers individually for web_admin
+    if (parsed.panel === PANELS.WEB_ADMIN) {
+      const cookies = authResponse.headers.getSetCookie();
+      for (const cookie of cookies) {
+        response.headers.append("set-cookie", cookie);
+      }
     }
 
     return response;
