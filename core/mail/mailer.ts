@@ -1,4 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
 import nodemailer from "nodemailer";
+
+const BRAND_LOGO_CID = "meditouch-logo";
+
+function getBrandLogoAttachments() {
+  const logoPath = path.join(process.cwd(), "public", "images", "meditouch-logo.png");
+  if (!fs.existsSync(logoPath)) return [];
+  return [
+    {
+      filename: "meditouch-logo.png",
+      path: logoPath,
+      cid: BRAND_LOGO_CID,
+      contentDisposition: "inline" as const,
+    },
+  ];
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -44,10 +61,19 @@ function renderMediTouchEmailLayout(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(17,24,39,0.06);">
           <tr>
             <td style="padding:24px 28px 20px 28px;border-bottom:1px solid #f0f1f4;background-color:#fafafa;">
-              <div style="font-size:20px;line-height:1.2;color:#111827;letter-spacing:-0.02em;">
-                <strong style="font-weight:700;">Medi</strong><span style="font-weight:400;">Touch</span>
-              </div>
-              <div style="margin-top:6px;display:inline-block;padding:3px 10px;border-radius:9999px;background-color:#ede9fe;color:#6d28d9;font-size:11px;font-weight:600;letter-spacing:0.03em;text-transform:uppercase;">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <img src="cid:${BRAND_LOGO_CID}" alt="MediTouch" width="32" height="32" style="display:block;width:32px;height:32px;border:0;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <div style="font-size:20px;line-height:1.2;color:#111827;letter-spacing:-0.02em;">
+                      <strong style="font-weight:700;">Medi</strong><span style="font-weight:400;">Touch</span>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+              <div style="margin-top:10px;display:inline-block;padding:3px 10px;border-radius:9999px;background-color:#ede9fe;color:#6d28d9;font-size:11px;font-weight:600;letter-spacing:0.03em;text-transform:uppercase;">
                 ${escapeHtml(params.eyebrow)}
               </div>
             </td>
@@ -135,6 +161,7 @@ export async function sendCredentialsEmail(
     to: input.to,
     subject,
     html,
+    attachments: getBrandLogoAttachments(),
   });
 
   return { sent: true };
@@ -198,6 +225,7 @@ export async function sendPasswordResetEmail(
     to: input.to,
     subject,
     html,
+    attachments: getBrandLogoAttachments(),
   });
 
   return { sent: true };
