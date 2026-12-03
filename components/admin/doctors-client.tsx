@@ -285,15 +285,15 @@ export function DoctorsClient({
   const endIndex = Math.min(data.page * data.limit, data.total);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6 pb-12">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
+          <h1 className="text-title-1-medium text-text-primary flex items-center gap-2">
             <RiStethoscopeLine className="size-6 text-accent-500" />
             Doctors
           </h1>
-          <p className="text-body-regular text-text-secondary">
+          <p className="text-body-2-regular text-text-secondary mt-1">
             Manage registered doctors, filter by specialization, and onboard new
             specialists.
           </p>
@@ -311,6 +311,7 @@ export function DoctorsClient({
             placeholder="Search name, email, license, district..."
             value={searchInput}
             onChange={setSearchInput}
+            size="medium"
             isLoading={loading}
             className="w-full sm:w-72"
           />
@@ -322,8 +323,8 @@ export function DoctorsClient({
               setSpecialization(String(k) || "all");
               setPage(1);
             }}
-            size="sm"
-            triggerClassName="rounded-full px-3.5 min-w-[180px] justify-between"
+            size="md"
+            triggerClassName="rounded-full h-9 px-3.5 min-w-[180px] justify-between"
           >
             <SelectItem id="all">All Specializations</SelectItem>
             {data.stats.specializations.map((spec) => (
@@ -340,8 +341,8 @@ export function DoctorsClient({
               setSort((String(k) as DoctorSortOption) || "newest");
               setPage(1);
             }}
-            size="sm"
-            triggerClassName="rounded-full px-3.5 min-w-[165px] justify-between"
+            size="md"
+            triggerClassName="rounded-full h-9 px-3.5 min-w-[165px] justify-between"
           >
             <SelectItem id="newest">Newest First</SelectItem>
             <SelectItem id="name_asc">Name (A–Z)</SelectItem>
@@ -350,20 +351,22 @@ export function DoctorsClient({
           </Select>
         </div>
 
-        {canWrite && (
-          <Button
-            variant="primary"
-            size="medium"
-            leadingIcon={RiAddLine}
-            className="rounded-full px-4 shrink-0"
-            onClick={() => setRegisterOpen(true)}
-          >
-            Register Doctor
-          </Button>
-        )}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {canWrite && (
+            <Button
+              variant="primary"
+              size="medium"
+              leadingIcon={RiAddLine}
+              className="rounded-full h-9 px-4"
+              onClick={() => setRegisterOpen(true)}
+            >
+              Register Doctor
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* 4. Table / Grid Switch */}
+      {/* 4. Table / Grid Switch (icon-only) */}
       <div className="flex items-center justify-between">
         <span className="text-body-medium text-text-secondary">
           {data.total} {data.total === 1 ? "doctor" : "doctors"} found
@@ -378,16 +381,18 @@ export function DoctorsClient({
             icon={RiTableLine}
             isSelected={viewMode === "table"}
             onSelect={() => setViewMode("table")}
+            className="px-2.5"
           >
-            Table
+            <span className="sr-only">Table view</span>
           </PillTab>
           <PillTab
             variant="blue"
             icon={RiLayoutGridLine}
             isSelected={viewMode === "grid"}
             onSelect={() => setViewMode("grid")}
+            className="px-2.5"
           >
-            Grid
+            <span className="sr-only">Grid view</span>
           </PillTab>
         </PillTabList>
       </div>
@@ -584,8 +589,8 @@ export function DoctorsClient({
                   setLimit(nextLimit);
                   setPage(1);
                 }}
-                size="sm"
-                triggerClassName="rounded-full px-3 min-w-[74px] justify-between"
+                size="md"
+                triggerClassName="rounded-full h-9 px-3 min-w-[74px] justify-between"
               >
                 <SelectItem id="5">5</SelectItem>
                 <SelectItem id="10">10</SelectItem>
