@@ -69,6 +69,7 @@ const DropdownVariantContext = createContext<DropdownVariant>("comfortable");
 interface DropdownContextValue {
   triggerRef: RefObject<HTMLButtonElement | null>;
   popoverRef: RefObject<HTMLElement | null>;
+  close: () => void;
 }
 
 const DropdownContext = createContext<DropdownContextValue | null>(null);
@@ -105,7 +106,7 @@ export function Dropdown({ isOpen: controlledOpen, onOpenChange, children }: Dro
   const allowOpenChange = useTriggerToggle(isOpen, triggerRef);
 
   return (
-    <DropdownContext.Provider value={{ triggerRef, popoverRef }}>
+    <DropdownContext.Provider value={{ triggerRef, popoverRef, close: () => setOpen(false) }}>
       <AriaDialogTrigger isOpen={isOpen} onOpenChange={(o) => allowOpenChange(o) && setOpen(o)}>
         {children}
       </AriaDialogTrigger>
@@ -206,6 +207,8 @@ export interface DropdownItemProps {
   /** Highlights the row like the hover state (current selection). */
   selected?: boolean;
   onSelect?: () => void;
+  /** Closes the dropdown menu when clicked (default true). */
+  closeOnSelect?: boolean;
   /** Row padding is p-2, or px-2 py-1.5 in a compact panel. */
   className?: string;
   children: ReactNode;
@@ -215,13 +218,25 @@ export interface DropdownItemProps {
  * A menu row. Content is free-form — icon + label, avatar + name, label +
  * trailing badge — laid out in a gap-2 flex row.
  */
-export function DropdownItem({ selected, onSelect, className, children }: DropdownItemProps) {
+export function DropdownItem({
+  selected,
+  onSelect,
+  closeOnSelect = true,
+  className,
+  children,
+}: DropdownItemProps) {
   const compact = useContext(DropdownVariantContext) === "compact";
+  const dropdown = useContext(DropdownContext);
   return (
     <button
       type="button"
       aria-pressed={selected}
-      onClick={onSelect}
+      onClick={() => {
+        onSelect?.();
+        if (closeOnSelect) {
+          dropdown?.close();
+        }
+      }}
       className={cx(
         MENU_ITEM,
         compact && MENU_ITEM_COMPACT,
