@@ -25,6 +25,7 @@ function mapDoc(doc: Document): DoctorEntity {
     specialization: doc.specialization ?? "",
     visitingFee: Number(doc.visitingFee ?? 0),
     image: doc.image ?? "",
+    status: doc.status === "suspended" ? "suspended" : "active",
     createdAt: doc.createdAt ?? new Date().toISOString(),
     updatedAt: doc.updatedAt ?? new Date().toISOString(),
   };
@@ -165,6 +166,47 @@ export class DoctorsRepository {
       { returnDocument: "after" }
     );
     return res ? mapDoc(res) : null;
+  }
+
+  async setStatus(
+    id: string,
+    status: "active" | "suspended"
+  ): Promise<DoctorEntity | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const db = await getDb();
+    const res = await db.collection(COLLECTION).findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: { status, updatedAt: new Date().toISOString() } },
+      { returnDocument: "after" }
+    );
+    if (!res) return null;
+
+    const doctor = mapDoc(res);
+    const suspended = status === "suspended";
+
+    if (doctor.userId) {
+      const userFilter = ObjectId.isValid(doctor.userId)
+        ? { $or: [{ _id: new ObjectId(doctor.userId) }, { id: doctor.userId }] }
+        : { id: doctor.userId };
+
+      await db
+        .collection("user")
+        .updateOne(userFilter, { $set: { suspended, updatedAt: new Date() } });
+
+      if (suspended) {
+        const sessionFilter = ObjectId.isValid(doctor.userId)
+          ? {
+              $or: [
+                { userId: doctor.userId },
+                { userId: new ObjectId(doctor.userId) },
+              ],
+            }
+          : { userId: doctor.userId };
+        await db.collection("session").deleteMany(sessionFilter);
+      }
+    }
+
+    return doctor;
   }
 
   async delete(id: string): Promise<boolean> {

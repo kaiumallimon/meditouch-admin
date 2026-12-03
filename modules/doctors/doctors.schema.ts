@@ -22,5 +22,10 @@ export const createDoctorSchema = z.object({
 
 export const updateDoctorSchema = createDoctorSchema.partial().omit({ email: true });
 
+export const setDoctorStatusSchema = z.object({
+  status: z.enum(["active", "suspended"]),
+});
+
 export type CreateDoctorInput = z.infer<typeof createDoctorSchema>;
 export type UpdateDoctorInput = z.infer<typeof updateDoctorSchema>;
+export type SetDoctorStatusInput = z.infer<typeof setDoctorStatusSchema>;

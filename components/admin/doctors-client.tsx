@@ -4,10 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   RiAddLine,
   RiAwardLine,
+  RiCheckboxCircleLine,
   RiCoinsFill,
   RiDeleteBinLine,
+  RiForbidLine,
   RiLayoutGridLine,
   RiMapPin2Line,
+  RiMore2Fill,
   RiStethoscopeFill,
   RiStethoscopeLine,
   RiTableLine,
@@ -22,6 +25,13 @@ import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
+import {
+  Dropdown,
+  DropdownDivider,
+  DropdownItem,
+  DropdownPopover,
+  DropdownTrigger,
+} from "@/components/base/dropdown/dropdown";
 import { Input } from "@/components/base/input/input";
 import { Label } from "@/components/base/input/label";
 import {
@@ -80,6 +90,7 @@ export function DoctorsClient({
   // View switch
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Register Modal state
   const [registerOpen, setRegisterOpen] = useState(openRegisterOnMount);
@@ -174,6 +185,96 @@ export function DoctorsClient({
     } finally {
       setDeletingId(null);
     }
+  }
+
+  async function handleToggleStatus(doc: DoctorEntity) {
+    const nextStatus = doc.status === "suspended" ? "active" : "suspended";
+    setTogglingId(doc.id);
+    try {
+      const res = await fetch(`/api/v1/admin/doctors/${doc.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: DoctorEntity;
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || "Failed to update account status");
+      }
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === doc.id ? json.data! : item
+        ),
+      }));
+      toast.success(
+        nextStatus === "suspended"
+          ? `${doc.name}'s account has been suspended`
+          : `${doc.name}'s account has been activated`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Status update failed"
+      );
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  function renderActionsMenu(doc: DoctorEntity) {
+    if (!canWrite && !canDelete) return null;
+    const isSuspended = doc.status === "suspended";
+    const isBusy = deletingId === doc.id || togglingId === doc.id;
+
+    return (
+      <Dropdown>
+        <DropdownTrigger
+          aria-label={`Actions for ${doc.name}`}
+          isDisabled={isBusy}
+          className="inline-flex size-8 items-center justify-center rounded-full text-foreground-icon-secondary hover:bg-background-tertiary-hover hover:text-foreground-icon-primary transition-colors disabled:opacity-50"
+        >
+          <RiMore2Fill className="size-4" />
+        </DropdownTrigger>
+        <DropdownPopover
+          aria-label="Doctor actions"
+          placement="bottom end"
+          variant="compact"
+          className="w-48"
+        >
+          {canWrite && (
+            <DropdownItem
+              onSelect={() => handleToggleStatus(doc)}
+              className="flex items-center gap-2"
+            >
+              {isSuspended ? (
+                <>
+                  <RiCheckboxCircleLine className="size-4 text-status-lime-text shrink-0" />
+                  <span>Activate account</span>
+                </>
+              ) : (
+                <>
+                  <RiForbidLine className="size-4 text-status-orange-text shrink-0" />
+                  <span>Suspend account</span>
+                </>
+              )}
+            </DropdownItem>
+          )}
+          {canWrite && canDelete && <DropdownDivider />}
+          {canDelete && (
+            <DropdownItem
+              onSelect={() => handleDelete(doc.id)}
+              className="flex items-center gap-2 text-text-error-primary"
+            >
+              <RiDeleteBinLine className="size-4 shrink-0" />
+              <span>Delete doctor</span>
+            </DropdownItem>
+          )}
+        </DropdownPopover>
+      </Dropdown>
+    );
   }
 
   function resetRegisterForm() {
@@ -431,10 +532,11 @@ export function DoctorsClient({
                 <TableHeader>
                   <TableColumn isRowHeader>Doctor</TableColumn>
                   <TableColumn>Specialization</TableColumn>
+                  <TableColumn>Status</TableColumn>
                   <TableColumn>License ID</TableColumn>
                   <TableColumn>District</TableColumn>
                   <TableColumn>Fee</TableColumn>
-                  {canDelete && <TableColumn>Action</TableColumn>}
+                  {(canWrite || canDelete) && <TableColumn>Actions</TableColumn>}
                 </TableHeader>
                 <TableBody
                   items={data.items}
@@ -458,11 +560,12 @@ export function DoctorsClient({
                   {(doc) => (
                     <TableRow key={doc.id}>
                       <TableCell>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3.5">
                           <Avatar
-                            size="sm"
+                            size="lg"
                             src={doc.image || undefined}
                             initials={doc.name.slice(0, 2).toUpperCase()}
+                            className="size-11 text-body-medium ring-1 ring-separator-border"
                           />
                           <div className="min-w-0">
                             <div className="text-body-medium font-medium text-text-primary">
@@ -479,6 +582,14 @@ export function DoctorsClient({
                           {doc.specialization}
                         </Chip>
                       </TableCell>
+                      <TableCell>
+                        <Chip
+                          color={doc.status === "suspended" ? "rose" : "lime"}
+                          variant="bold"
+                        >
+                          {doc.status === "suspended" ? "Suspended" : "Active"}
+                        </Chip>
+                      </TableCell>
                       <TableCell className="font-mono text-caption-1-regular text-text-secondary">
                         {doc.licenseId}
                       </TableCell>
@@ -490,16 +601,8 @@ export function DoctorsClient({
                           ৳{doc.visitingFee.toLocaleString()}
                         </Chip>
                       </TableCell>
-                      {canDelete && (
-                        <TableCell>
-                          <IconButton
-                            icon={RiDeleteBinLine}
-                            size="small"
-                            aria-label="Remove doctor"
-                            disabled={deletingId === doc.id}
-                            onClick={() => handleDelete(doc.id)}
-                          />
-                        </TableCell>
+                      {(canWrite || canDelete) && (
+                        <TableCell>{renderActionsMenu(doc)}</TableCell>
                       )}
                     </TableRow>
                   )}
@@ -556,11 +659,12 @@ export function DoctorsClient({
                     className="flex flex-col justify-between gap-4 rounded-2xl border border-separator-border bg-background-tertiary-default p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <Avatar
-                          size="md"
+                          size="lg"
                           src={doc.image || undefined}
                           initials={doc.name.slice(0, 2).toUpperCase()}
+                          className="size-14 text-title-2-semibold ring-1 ring-separator-border"
                         />
                         <div className="min-w-0">
                           <p className="truncate text-body-medium font-semibold text-text-primary">
@@ -574,20 +678,18 @@ export function DoctorsClient({
                           </p>
                         </div>
                       </div>
-                      {canDelete && (
-                        <IconButton
-                          icon={RiDeleteBinLine}
-                          size="small"
-                          aria-label="Remove doctor"
-                          disabled={deletingId === doc.id}
-                          onClick={() => handleDelete(doc.id)}
-                        />
-                      )}
+                      {renderActionsMenu(doc)}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       <Chip color="purple" variant="bold">
                         {doc.specialization}
+                      </Chip>
+                      <Chip
+                        color={doc.status === "suspended" ? "rose" : "lime"}
+                        variant="bold"
+                      >
+                        {doc.status === "suspended" ? "Suspended" : "Active"}
                       </Chip>
                       <Chip color="neutral" variant="caption">
                         {doc.licenseId}

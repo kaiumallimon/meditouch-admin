@@ -35,6 +35,12 @@ export const auth = betterAuth({
         required: false,
         input: false,
       },
+      suspended: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
       phone: {
         type: "string",
         required: false,

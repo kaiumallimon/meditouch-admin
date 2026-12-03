@@ -6,8 +6,10 @@ import { verifyEmailDeliverability } from "@/core/validation/email";
 import { DoctorsRepository } from "./doctors.repository";
 import {
   createDoctorSchema,
+  setDoctorStatusSchema,
   updateDoctorSchema,
   type CreateDoctorInput,
+  type SetDoctorStatusInput,
   type UpdateDoctorInput,
 } from "./doctors.schema";
 import type {
@@ -86,6 +88,7 @@ export class DoctorsService {
       specialization: parsed.specialization,
       visitingFee: parsed.visitingFee,
       image: parsed.image,
+      status: "active",
       createdAt: now,
       updatedAt: now,
     });
@@ -110,6 +113,18 @@ export class DoctorsService {
   async updateDoctor(id: string, input: UpdateDoctorInput): Promise<DoctorEntity> {
     const parsed = updateDoctorSchema.parse(input);
     const updated = await this.repo.update(id, parsed);
+    if (!updated) {
+      throw new AppError(404, "Doctor not found", "NOT_FOUND");
+    }
+    return updated;
+  }
+
+  async setDoctorStatus(
+    id: string,
+    input: SetDoctorStatusInput
+  ): Promise<DoctorEntity> {
+    const parsed = setDoctorStatusSchema.parse(input);
+    const updated = await this.repo.setStatus(id, parsed.status);
     if (!updated) {
       throw new AppError(404, "Doctor not found", "NOT_FOUND");
     }

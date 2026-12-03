@@ -57,13 +57,14 @@ export async function POST(req: NextRequest) {
         email: string;
         name: string;
         role?: string;
+        suspended?: boolean;
         image?: string | null;
       };
     };
 
     const userRole = data.user?.role;
 
-    if (!isRoleAllowedForPanel(userRole, parsed.panel)) {
+    if (data.user?.suspended || !isRoleAllowedForPanel(userRole, parsed.panel)) {
       // Immediately revoke the session so no valid token or cookie persists
       const bearerToken =
         authResponse.headers.get("set-auth-token") || data.token;
@@ -77,6 +78,14 @@ export async function POST(req: NextRequest) {
       }
       if (bearerToken || setCookieHeader) {
         await auth.api.signOut({ headers: revokeHeaders }).catch(() => {});
+      }
+
+      if (data.user?.suspended) {
+        throw new AppError(
+          403,
+          "Your account has been suspended. Please contact an administrator.",
+          "ACCOUNT_SUSPENDED"
+        );
       }
 
       throw new AppError(

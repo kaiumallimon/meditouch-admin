@@ -27,8 +27,13 @@ export async function PATCH(
   try {
     await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.DOCTORS_WRITE);
     const { id } = await context.params;
-    const body = await req.json();
-    const updated = await service.updateDoctor(id, body);
+    const body = (await req.json()) as Record<string, unknown>;
+    const updated =
+      typeof body.status === "string"
+        ? await service.setDoctorStatus(id, {
+            status: body.status as "active" | "suspended",
+          })
+        : await service.updateDoctor(id, body);
     return ok(updated);
   } catch (error) {
     return fail(error);

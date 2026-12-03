@@ -48,8 +48,17 @@ export async function requireRole(
     name: string;
     role?: string;
     adminRole?: string;
+    suspended?: boolean;
     image?: string | null;
   };
+
+  if (user.suspended) {
+    throw new AppError(
+      403,
+      "Your account has been suspended. Please contact an administrator.",
+      "ACCOUNT_SUSPENDED"
+    );
+  }
 
   if (user.role !== requiredRole) {
     throw new AppError(
@@ -113,8 +122,17 @@ export async function requirePanelAccess(
     name: string;
     role?: string;
     adminRole?: string;
+    suspended?: boolean;
     image?: string | null;
   };
+
+  if (user.suspended) {
+    throw new AppError(
+      403,
+      "Your account has been suspended. Please contact an administrator.",
+      "ACCOUNT_SUSPENDED"
+    );
+  }
 
   if (!isRoleAllowedForPanel(user.role, panel)) {
     throw new AppError(

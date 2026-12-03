@@ -4,6 +4,8 @@ export interface DoctorDegree {
   degree: string;
 }
 
+export type DoctorStatus = "active" | "suspended";
+
 export interface DoctorEntity {
   id: string;
   userId: string;
@@ -18,6 +20,7 @@ export interface DoctorEntity {
   specialization: string;
   visitingFee: number;
   image: string;
+  status: DoctorStatus;
   createdAt: string;
   updatedAt: string;
 }
