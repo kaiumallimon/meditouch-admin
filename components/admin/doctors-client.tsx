@@ -675,13 +675,15 @@ export function DoctorsClient({
           onOpenChange={setRegisterOpen}
           size="xl"
           isDismissable
+          className="py-6"
         >
           <ModalHeader
             title="Register Doctor"
             description="Provisions a Better Auth doctor account (doctor role) and stores the profile in MongoDB."
+            className="px-6 pb-2"
           />
-          <form onSubmit={handleRegisterSubmit}>
-            <ModalBody className="space-y-5">
+          <form onSubmit={handleRegisterSubmit} className="flex min-h-0 flex-1 flex-col">
+            <ModalBody className="space-y-5 px-6 py-4">
               <ImageUploadField
                 folder="doctors"
                 value={image}
@@ -853,7 +855,7 @@ export function DoctorsClient({
                 ))}
               </div>
             </ModalBody>
-            <ModalFooter>
+            <ModalFooter className="px-6 pt-3">
               <Button
                 type="button"
                 variant="secondary"
