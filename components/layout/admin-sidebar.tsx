@@ -12,10 +12,8 @@ import {
   RiHomeLine,
   RiLogoutBoxRLine,
   RiNurseLine,
-  RiSearchLine,
   RiSettings4Line,
   RiShieldUserLine,
-  RiSideBarFill,
   RiStethoscopeLine,
   RiTimeLine,
   RiUserAddLine,
@@ -51,21 +49,17 @@ interface AdminSidebarProps {
     permissions?: AdminPermission[];
   };
   pendingEmergencies: number;
-  mobile?: boolean;
   onNavigate?: () => void;
 }
 
 export function AdminSidebar({
   admin,
   pendingEmergencies,
-  mobile = false,
   onNavigate,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsedState, setCollapsed] = useState(false);
   const [query, setQuery] = useState("");
-  const collapsed = mobile ? false : collapsedState;
   const normalizedQuery = query.trim().toLowerCase();
   const filterItems = (items: NavItemConfig[]) =>
     normalizedQuery
@@ -174,10 +168,8 @@ export function AdminSidebar({
         key={item.href}
         href={item.href}
         onClick={onNavigate}
-        title={collapsed ? item.label : undefined}
         className={cx(
-          "flex items-center justify-between overflow-hidden rounded-full px-3 py-2 transition-[width,background-color] duration-200",
-          collapsed ? "w-9 justify-center px-0" : "w-full",
+          "flex w-full items-center justify-between overflow-hidden rounded-full px-3 py-2 transition-colors duration-200",
           isSelected
             ? "bg-accent-500/15 text-accent-500 font-semibold"
             : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
@@ -191,11 +183,9 @@ export function AdminSidebar({
             )}
             aria-hidden
           />
-          {!collapsed && (
-            <span className="text-body-medium truncate">{item.label}</span>
-          )}
+          <span className="text-body-medium truncate">{item.label}</span>
         </span>
-        {!collapsed && item.badge !== undefined && (
+        {item.badge !== undefined && (
           <Counter color={isSelected ? "primary" : "neutral"}>
             {item.badge}
           </Counter>
@@ -216,71 +206,39 @@ export function AdminSidebar({
     showSettings;
 
   return (
-    <aside
-      className={cx(
-        "flex h-full shrink-0 flex-col justify-between overflow-hidden rounded-3xl border border-separator-border bg-background-secondary-default p-3 shadow-sm transition-[width] duration-300 ease-in-out",
-        collapsed ? "w-[60px]" : "w-[260px]"
-      )}
-    >
+    <aside className="flex h-full w-[260px] shrink-0 flex-col justify-between overflow-hidden rounded-3xl border border-separator-border bg-background-secondary-default p-3 shadow-sm">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div
-          className={cx(
-            "flex items-center",
-            collapsed ? "justify-center" : "justify-between px-1"
-          )}
-        >
-          {!collapsed && (
-            <Link href="/" className="flex items-center gap-2.5">
-              <Image
-                src="/images/meditouch-standalone-logo.svg"
-                alt="MediTouch Logo"
-                width={32}
-                height={32}
-                className="shrink-0"
-              />
-              <div className="flex flex-col">
-                <span className="text-title-2-semibold text-text-primary leading-tight">
-                  MediTouch
-                </span>
-                <span className="text-caption-1-regular text-text-tertiary">
-                  Admin Console
-                </span>
-              </div>
-            </Link>
-          )}
-          {!mobile && (
-            <IconButton
-              icon={RiSideBarFill}
-              size="small"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={() => setCollapsed((c) => !c)}
+        <div className="flex items-center px-1">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/images/meditouch-standalone-logo.svg"
+              alt="MediTouch Logo"
+              width={32}
+              height={32}
+              className="shrink-0"
             />
-          )}
+            <div className="flex flex-col">
+              <span className="text-title-2-semibold text-text-primary leading-tight">
+                MediTouch
+              </span>
+              <span className="text-caption-1-regular text-text-tertiary">
+                Admin Console
+              </span>
+            </div>
+          </Link>
         </div>
 
-        {collapsed ? (
-          <button
-            type="button"
-            aria-label="Expand sidebar to search"
-            title="Search navigation"
-            onClick={() => setCollapsed(false)}
-            className="flex size-9 items-center justify-center rounded-full bg-background-tertiary-default text-foreground-icon-secondary hover:bg-background-tertiary-hover transition-colors"
-          >
-            <RiSearchLine className="size-4" aria-hidden />
-          </button>
-        ) : (
-          <SearchField
-            aria-label="Search navigation"
-            placeholder="Search menu..."
-            value={query}
-            onChange={setQuery}
-            size="small"
-            shape="pill"
-          />
-        )}
+        <SearchField
+          aria-label="Search navigation"
+          placeholder="Search menu..."
+          value={query}
+          onChange={setQuery}
+          size="small"
+          shape="pill"
+        />
 
         <div className="slim-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-          {!hasAnyResults && !collapsed ? (
+          {!hasAnyResults ? (
             <p className="px-2 py-4 text-center text-body-regular text-text-tertiary">
               No matching pages
             </p>
@@ -288,11 +246,9 @@ export function AdminSidebar({
             <>
               {filteredOverview.length > 0 && (
                 <div className="flex flex-col gap-1">
-                  {!collapsed && (
-                    <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                      Operations
-                    </span>
-                  )}
+                  <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                    Operations
+                  </span>
                   {filteredOverview.map(renderNavRow)}
                 </div>
               )}
@@ -301,11 +257,9 @@ export function AdminSidebar({
                 <>
                   {filteredOverview.length > 0 && <Divider />}
                   <div className="flex flex-col gap-1">
-                    {!collapsed && (
-                      <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                        Staff &amp; Onboarding
-                      </span>
-                    )}
+                    <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                      Staff &amp; Onboarding
+                    </span>
                     {filteredStaff.map(renderNavRow)}
                   </div>
                 </>
@@ -317,11 +271,9 @@ export function AdminSidebar({
                     <Divider />
                   )}
                   <div className="flex flex-col gap-1">
-                    {!collapsed && (
-                      <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                        Access Control
-                      </span>
-                    )}
+                    <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                      Access Control
+                    </span>
                     {filteredAccess.map(renderNavRow)}
                   </div>
                 </>
@@ -332,59 +284,44 @@ export function AdminSidebar({
       </div>
 
       <div className="flex w-full shrink-0 flex-col gap-2.5 pt-3">
-        {collapsed ? (
-          <ThemeToggle collapsed />
-        ) : (
-          <ThemeToggle appearance="sidebar-segmented" />
-        )}
+        <ThemeToggle appearance="sidebar-segmented" />
 
         {showSettings && (
           <Link
             href="/settings"
             onClick={onNavigate}
-            title={collapsed ? "Settings" : undefined}
             className={cx(
-              "flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors",
-              collapsed ? "w-9 justify-center px-0" : "w-full",
+              "flex w-full items-center gap-2.5 rounded-full px-3 py-2 transition-colors",
               pathname === "/settings"
                 ? "bg-accent-500/15 text-accent-500 font-semibold"
                 : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
             )}
           >
             <RiSettings4Line className="size-5 shrink-0" aria-hidden />
-            {!collapsed && <span className="text-body-medium">Settings</span>}
+            <span className="text-body-medium">Settings</span>
           </Link>
         )}
 
-        <div
-          className={cx(
-            "flex items-center gap-2.5 rounded-2xl border border-separator-border bg-background-tertiary-default p-2",
-            collapsed && "justify-center p-1.5"
-          )}
-        >
+        <div className="flex items-center gap-2.5 rounded-2xl border border-separator-border bg-background-tertiary-default p-2">
           <Avatar
             size="sm"
             src={admin.image || undefined}
             initials={admin.name.slice(0, 2).toUpperCase()}
           />
-          {!collapsed && (
-            <>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body-medium text-text-primary">
-                  {admin.name}
-                </p>
-                <p className="truncate text-caption-1-regular text-text-tertiary">
-                  {admin.email}
-                </p>
-              </div>
-              <IconButton
-                icon={RiLogoutBoxRLine}
-                size="small"
-                aria-label="Sign out"
-                onClick={handleLogout}
-              />
-            </>
-          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-body-medium text-text-primary">
+              {admin.name}
+            </p>
+            <p className="truncate text-caption-1-regular text-text-tertiary">
+              {admin.email}
+            </p>
+          </div>
+          <IconButton
+            icon={RiLogoutBoxRLine}
+            size="small"
+            aria-label="Sign out"
+            onClick={handleLogout}
+          />
         </div>
       </div>
     </aside>

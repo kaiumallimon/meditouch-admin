@@ -62,7 +62,6 @@ export function AdminHeader({
           <AdminSidebar
             admin={admin}
             pendingEmergencies={pendingEmergencies}
-            mobile
             onNavigate={() => setMobileOpen(false)}
           />
         </ModalBody>
