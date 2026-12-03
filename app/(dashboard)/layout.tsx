@@ -23,7 +23,7 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen w-full gap-4 overflow-hidden bg-background-full p-4">
+    <div className="fixed inset-0 flex w-full gap-4 overflow-hidden bg-background-full p-4">
       <div className="hidden lg:block h-full">
         <AdminSidebar admin={admin} pendingEmergencies={pendingEmergencies} />
       </div>
