@@ -35,6 +35,14 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@/components/base/table/table";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -295,244 +303,210 @@ export function DoctorsClient({
       {/* 2. Stats Cards */}
       <StatCards variant="footer" stats={statsCards} />
 
-      {/* 3. Search - Filter - Sort - Add */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-3xl border border-separator-border bg-background-secondary-default p-4">
-        <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <SearchField
-            aria-label="Search doctors"
-            placeholder="Search name, email, license, district..."
-            value={searchInput}
-            onChange={setSearchInput}
-            size="medium"
-            isLoading={loading}
-            className="w-full sm:w-72"
-          />
-
-          <Select
-            aria-label="Filter by specialization"
-            selectedKey={specialization}
-            onSelectionChange={(k) => {
-              setSpecialization(String(k) || "all");
-              setPage(1);
-            }}
-            size="md"
-            triggerClassName="rounded-full h-9 px-3.5 min-w-[180px] justify-between"
-          >
-            <SelectItem id="all">All Specializations</SelectItem>
-            {data.stats.specializations.map((spec) => (
-              <SelectItem key={spec} id={spec}>
-                {spec}
-              </SelectItem>
-            ))}
-          </Select>
-
-          <Select
-            aria-label="Sort doctors"
-            selectedKey={sort}
-            onSelectionChange={(k) => {
-              setSort((String(k) as DoctorSortOption) || "newest");
-              setPage(1);
-            }}
-            size="md"
-            triggerClassName="rounded-full h-9 px-3.5 min-w-[165px] justify-between"
-          >
-            <SelectItem id="newest">Newest First</SelectItem>
-            <SelectItem id="name_asc">Name (A–Z)</SelectItem>
-            <SelectItem id="fee_asc">Fee: Low to High</SelectItem>
-            <SelectItem id="fee_desc">Fee: High to Low</SelectItem>
-          </Select>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <PillTabList
-            aria-label="View mode"
-            className="rounded-full border border-separator-border bg-background-tertiary-default p-1"
-          >
-            <PillTab
-              variant="blue"
-              icon={RiTableLine}
-              isSelected={viewMode === "table"}
-              onSelect={() => setViewMode("table")}
-              className="px-2.5"
-            >
-              <span className="sr-only">Table view</span>
-            </PillTab>
-            <PillTab
-              variant="blue"
-              icon={RiLayoutGridLine}
-              isSelected={viewMode === "grid"}
-              onSelect={() => setViewMode("grid")}
-              className="px-2.5"
-            >
-              <span className="sr-only">Grid view</span>
-            </PillTab>
-          </PillTabList>
-
-          {canWrite && (
-            <Button
-              variant="primary"
-              size="medium"
-              leadingIcon={RiAddLine}
-              className="rounded-full h-9 px-4"
-              onClick={() => setRegisterOpen(true)}
-            >
-              Register Doctor
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* 5. Content (Table or Grid) with Skeleton Loader + Server-side Pagination */}
-      <div className="w-full rounded-3xl border border-border-button-default bg-background-secondary-default overflow-hidden shadow-xs flex flex-col">
-        {viewMode === "table" ? (
-          <div className="w-full overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-            <table className="w-full text-start border-collapse min-w-[880px]">
-              <thead>
-                <tr className="border-b border-separator-border bg-background-tertiary-default/60 text-[11px] font-semibold text-text-secondary uppercase font-mono tracking-wider select-none">
-                  <th className="py-3 px-4 sm:px-6 text-start">Doctor</th>
-                  <th className="py-3 px-4 sm:px-6 text-start w-[180px]">
-                    Specialization
-                  </th>
-                  <th className="py-3 px-4 sm:px-6 text-start w-[140px]">
-                    License ID
-                  </th>
-                  <th className="py-3 px-4 sm:px-6 text-start w-[140px]">
-                    District
-                  </th>
-                  <th className="py-3 px-4 sm:px-6 text-start w-[110px]">
-                    Fee
-                  </th>
-                  {canDelete && (
-                    <th className="py-3 px-4 sm:px-6 text-end w-[90px]">
-                      Action
-                    </th>
-                  )}
-                </tr>
-              </thead>
-
-              <tbody
-                aria-busy={loading || undefined}
-                className="divide-y divide-separator-border text-body-2-regular"
-              >
-                {loading ? (
-                  Array.from({ length: Math.min(limit, 6) }).map((_, idx) => (
-                    <tr
-                      key={`skeleton-doc-${idx}`}
-                      className="border-b border-separator-border/40"
-                    >
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <Skeleton shape="circle" className="size-9 shrink-0" />
-                          <div className="min-w-0 space-y-1.5">
-                            <Skeleton shape="text" className="h-4 w-36" />
-                            <Skeleton
-                              shape="text"
-                              className="h-3 w-48 opacity-60"
-                            />
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <Skeleton
-                          shape="rect"
-                          className="h-6 w-28 rounded-full"
-                        />
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <Skeleton shape="text" className="h-3.5 w-20" />
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <Skeleton shape="text" className="h-3.5 w-20" />
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <Skeleton shape="text" className="h-3.5 w-14" />
-                      </td>
-                      {canDelete && (
-                        <td className="py-3.5 px-4 sm:px-6 text-end whitespace-nowrap">
-                          <Skeleton
-                            shape="circle"
-                            className="size-8 ms-auto"
-                          />
-                        </td>
-                      )}
-                    </tr>
-                  ))
-                ) : data.items.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={canDelete ? 6 : 5}
-                      className="py-16 text-center"
-                    >
-                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
-                        <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
-                          <RiStethoscopeLine className="size-6" />
-                        </div>
-                        <span className="text-body-medium font-semibold text-text-primary">
-                          No doctors found
-                        </span>
-                        <p className="text-body-2-regular text-text-secondary">
-                          No doctors matched your active search or filter
-                          parameters.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  data.items.map((doc) => (
-                    <tr
-                      key={doc.id}
-                      className="hover:bg-background-tertiary-default/40 transition-colors"
-                    >
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            size="sm"
-                            src={doc.image || undefined}
-                            initials={doc.name.slice(0, 2).toUpperCase()}
-                          />
-                          <div className="min-w-0">
-                            <div className="text-body-medium font-medium text-text-primary">
-                              {doc.name}
-                            </div>
-                            <div className="text-caption-1-regular text-text-tertiary">
-                              {doc.email} • {doc.phone}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
-                        <Chip color="purple" variant="subtle">
-                          {doc.specialization}
-                        </Chip>
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap font-mono text-caption-1-regular text-text-secondary">
-                        {doc.licenseId}
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap text-text-secondary">
-                        {doc.district}
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap font-semibold text-text-primary">
-                        ৳{doc.visitingFee.toLocaleString()}
-                      </td>
-                      {canDelete && (
-                        <td className="py-3.5 px-4 sm:px-6 text-end whitespace-nowrap">
-                          <IconButton
-                            icon={RiDeleteBinLine}
-                            size="small"
-                            aria-label="Remove doctor"
-                            disabled={deletingId === doc.id}
-                            onClick={() => handleDelete(doc.id)}
-                          />
-                        </td>
-                      )}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+      {/* 3. Unified BoardUI Table/Grid Card with Search, Filter, Sort, Switch & Pagination */}
+      <div className="w-full rounded-3xl border border-separator-border bg-background-secondary-default p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
+        {/* Card Top Toolbar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <p className="text-caption-1-regular text-text-tertiary">
+              Total Results
+            </p>
+            <p className="text-body-medium font-semibold text-text-primary">
+              {data.total} {data.total === 1 ? "doctor" : "doctors"}
+            </p>
           </div>
+
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+            <Select
+              aria-label="Filter by specialization"
+              selectedKey={specialization}
+              onSelectionChange={(k) => {
+                setSpecialization(String(k) || "all");
+                setPage(1);
+              }}
+              size="md"
+              triggerClassName="rounded-full h-9 px-3.5 min-w-[170px] justify-between"
+            >
+              <SelectItem id="all">All Specializations</SelectItem>
+              {data.stats.specializations.map((spec) => (
+                <SelectItem key={spec} id={spec}>
+                  {spec}
+                </SelectItem>
+              ))}
+            </Select>
+
+            <Select
+              aria-label="Sort doctors"
+              selectedKey={sort}
+              onSelectionChange={(k) => {
+                setSort((String(k) as DoctorSortOption) || "newest");
+                setPage(1);
+              }}
+              size="md"
+              triggerClassName="rounded-full h-9 px-3.5 min-w-[155px] justify-between"
+            >
+              <SelectItem id="newest">Newest First</SelectItem>
+              <SelectItem id="name_asc">Name (A–Z)</SelectItem>
+              <SelectItem id="fee_asc">Fee: Low to High</SelectItem>
+              <SelectItem id="fee_desc">Fee: High to Low</SelectItem>
+            </Select>
+
+            <SearchField
+              aria-label="Search doctors"
+              placeholder="Search"
+              value={searchInput}
+              onChange={setSearchInput}
+              size="medium"
+              isLoading={loading}
+              className="w-full sm:w-56"
+            />
+
+            <PillTabList
+              aria-label="View mode"
+              className="rounded-full border border-separator-border bg-background-tertiary-default p-1"
+            >
+              <PillTab
+                variant="blue"
+                icon={RiTableLine}
+                isSelected={viewMode === "table"}
+                onSelect={() => setViewMode("table")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Table view</span>
+              </PillTab>
+              <PillTab
+                variant="blue"
+                icon={RiLayoutGridLine}
+                isSelected={viewMode === "grid"}
+                onSelect={() => setViewMode("grid")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Grid view</span>
+              </PillTab>
+            </PillTabList>
+
+            {canWrite && (
+              <Button
+                variant="primary"
+                size="medium"
+                leadingIcon={RiAddLine}
+                className="rounded-full h-9 px-4 shrink-0"
+                onClick={() => setRegisterOpen(true)}
+              >
+                Register Doctor
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* 4. BoardUI Table or Grid View with Skeleton Loader */}
+        {viewMode === "table" ? (
+          loading ? (
+            <div aria-busy="true" className="space-y-2 py-2">
+              {Array.from({ length: Math.min(limit, 8) }).map((_, idx) => (
+                <div
+                  key={`skeleton-doc-${idx}`}
+                  className="flex items-center justify-between gap-4 border-b border-separator-border py-3.5 px-2"
+                >
+                  <div className="flex items-center gap-3">
+                    <Skeleton shape="circle" className="size-8 shrink-0" />
+                    <div className="space-y-1.5">
+                      <Skeleton shape="text" className="h-4 w-36" />
+                      <Skeleton shape="text" className="h-3 w-44 opacity-60" />
+                    </div>
+                  </div>
+                  <Skeleton shape="rect" className="h-6 w-28 rounded-md" />
+                  <Skeleton shape="text" className="h-4 w-20" />
+                  <Skeleton shape="text" className="h-4 w-20" />
+                  <Skeleton shape="rect" className="h-6 w-16 rounded-md" />
+                  {canDelete && (
+                    <Skeleton shape="circle" className="size-8 shrink-0" />
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Table aria-label="Doctors table" size="md">
+              <TableHeader>
+                <TableColumn isRowHeader>Doctor</TableColumn>
+                <TableColumn>Specialization</TableColumn>
+                <TableColumn>License ID</TableColumn>
+                <TableColumn>District</TableColumn>
+                <TableColumn>Fee</TableColumn>
+                {canDelete && <TableColumn>Action</TableColumn>}
+              </TableHeader>
+              <TableBody
+                items={data.items}
+                renderEmptyState={() => (
+                  <div className="py-12 text-center">
+                    <div className="flex flex-col items-center justify-center max-w-sm mx-auto gap-2">
+                      <div className="size-12 rounded-2xl bg-background-tertiary-default flex items-center justify-center text-text-tertiary">
+                        <RiStethoscopeLine className="size-6" />
+                      </div>
+                      <span className="text-body-medium font-semibold text-text-primary">
+                        No doctors found
+                      </span>
+                      <p className="text-body-2-regular text-text-secondary">
+                        No doctors matched your active search or filter
+                        parameters.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              >
+                {(doc) => (
+                  <TableRow key={doc.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          size="sm"
+                          src={doc.image || undefined}
+                          initials={doc.name.slice(0, 2).toUpperCase()}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-body-medium font-medium text-text-primary">
+                            {doc.name}
+                          </div>
+                          <div className="text-caption-1-regular text-text-tertiary">
+                            {doc.email} • {doc.phone}
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Chip color="purple" variant="bold">
+                        {doc.specialization}
+                      </Chip>
+                    </TableCell>
+                    <TableCell className="font-mono text-caption-1-regular text-text-secondary">
+                      {doc.licenseId}
+                    </TableCell>
+                    <TableCell className="text-text-secondary">
+                      {doc.district}
+                    </TableCell>
+                    <TableCell>
+                      <Chip color="neutral" variant="subtle">
+                        ৳{doc.visitingFee.toLocaleString()}
+                      </Chip>
+                    </TableCell>
+                    {canDelete && (
+                      <TableCell>
+                        <IconButton
+                          icon={RiDeleteBinLine}
+                          size="small"
+                          aria-label="Remove doctor"
+                          disabled={deletingId === doc.id}
+                          onClick={() => handleDelete(doc.id)}
+                        />
+                      </TableCell>
+                    )}
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )
         ) : (
-          <div className="p-4 sm:p-6">
+          <div>
             {loading ? (
               <div
                 aria-busy="true"
@@ -610,7 +584,7 @@ export function DoctorsClient({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <Chip color="purple" variant="subtle">
+                      <Chip color="purple" variant="bold">
                         {doc.specialization}
                       </Chip>
                       <Chip color="neutral" variant="caption">
@@ -620,9 +594,9 @@ export function DoctorsClient({
 
                     <div className="flex items-center justify-between border-t border-separator-border pt-3 text-body-regular">
                       <span className="text-text-secondary">{doc.district}</span>
-                      <span className="font-semibold text-text-primary">
+                      <Chip color="neutral" variant="subtle">
                         ৳{doc.visitingFee.toLocaleString()}
-                      </span>
+                      </Chip>
                     </div>
                   </div>
                 ))}
@@ -632,7 +606,7 @@ export function DoctorsClient({
         )}
 
         {/* Pagination & Per-page Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border px-4 sm:px-6 py-3.5 bg-background-secondary-default">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border pt-4">
           <div className="flex items-center gap-3">
             <span className="text-caption-1-regular text-text-secondary">
               Showing {startIndex}–{endIndex} of {data.total}
