@@ -34,6 +34,7 @@ const SAFE_GET_QUERY_PARAMS = new Set([
   "outcome",
   "status",
   "specialization",
+  "district",
   "panel",
   "dosageForm",
   "manufacturer",

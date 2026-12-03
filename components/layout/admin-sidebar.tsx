@@ -128,9 +128,6 @@ export function AdminSidebar({
           },
         ]
       : []),
-    ...(can(ADMIN_PERMISSIONS.NURSES_WRITE)
-      ? [{ label: "Add Nurse", href: "/nurses/new", icon: RiUserAddLine }]
-      : []),
     ...(can(ADMIN_PERMISSIONS.NURSES_READ)
       ? [{ label: "Nurses", href: "/nurses", icon: RiNurseLine }]
       : []),

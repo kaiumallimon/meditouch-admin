@@ -110,7 +110,7 @@ function renderMediTouchEmailLayout(params: {
 export interface SendCredentialsEmailInput {
   to: string;
   name: string;
-  roleLabel: "Doctor" | "Agent";
+  roleLabel: "Doctor" | "Agent" | "Nurse";
   temporaryPassword: string;
 }
 
