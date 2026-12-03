@@ -55,19 +55,27 @@ interface ParsedFaqItem {
   answerHtml: string;
 }
 
-function parseFaqItems(html: string): ParsedFaqItem[] {
-  if (typeof window === "undefined" || !html) return [];
+function splitMonographWithFaq(html: string): {
+  contentHtml: string;
+  faqItems: ParsedFaqItem[];
+} {
+  const sanitized = sanitizeMonographHtml(html);
+  if (typeof window === "undefined" || !sanitized) {
+    return { contentHtml: sanitized, faqItems: [] };
+  }
   try {
-    const doc = new DOMParser().parseFromString(
-      sanitizeMonographHtml(html),
-      "text/html"
-    );
-    const blocks = Array.from(
+    const doc = new DOMParser().parseFromString(sanitized, "text/html");
+    const questionBlocks = Array.from(
       doc.querySelectorAll("[itemtype*='Question'], [itemprop='mainEntity']")
     );
-    const items: ParsedFaqItem[] = [];
-    blocks.forEach((block, idx) => {
-      const qEl = block.querySelector("[itemprop='name']") ?? block.querySelector("p");
+    if (questionBlocks.length === 0) {
+      return { contentHtml: sanitized, faqItems: [] };
+    }
+
+    const faqItems: ParsedFaqItem[] = [];
+    questionBlocks.forEach((block, idx) => {
+      const qEl =
+        block.querySelector("[itemprop='name']") ?? block.querySelector("p");
       const aEl =
         block.querySelector("[itemprop='acceptedAnswer'] [itemprop='text']") ??
         block.querySelector("[itemprop='acceptedAnswer']");
@@ -76,12 +84,30 @@ function parseFaqItems(html: string): ParsedFaqItem[] {
         .replace(/^\s*(<strong[^>]*>\s*A:\s*<\/strong>|A:\s*)/i, "")
         .trim();
       if (rawQ && rawA) {
-        items.push({ id: `faq-${idx}`, question: rawQ, answerHtml: rawA });
+        faqItems.push({ id: `faq-${idx}`, question: rawQ, answerHtml: rawA });
       }
     });
-    return items;
+
+    if (faqItems.length === 0) {
+      return { contentHtml: sanitized, faqItems: [] };
+    }
+
+    // Remove embedded FAQPage sections or standalone question blocks from main HTML
+    const faqSections = Array.from(
+      doc.querySelectorAll("[itemtype*='FAQPage']")
+    );
+    if (faqSections.length > 0) {
+      faqSections.forEach((sec) => sec.remove());
+    } else {
+      questionBlocks.forEach((block) => block.remove());
+    }
+
+    return {
+      contentHtml: doc.body.innerHTML.trim(),
+      faqItems,
+    };
   } catch {
-    return [];
+    return { contentHtml: sanitized, faqItems: [] };
   }
 }
 
@@ -1060,45 +1086,49 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
                   {activeMonographTab &&
                     detailData?.monograph[activeMonographTab] &&
                     (() => {
-                      const rawHtml = detailData.monograph[activeMonographTab];
-                      if (
-                        activeMonographTab.toLowerCase() === "faq" ||
-                        activeMonographTab.toLowerCase() === "faqs"
-                      ) {
-                        const faqItems = parseFaqItems(rawHtml);
-                        if (faqItems.length > 0) {
-                          return (
-                            <Accordion
-                              variant="contained"
-                              indicator="plus"
-                              defaultExpandedKeys={[faqItems[0].id]}
-                              className="w-full"
-                            >
-                              {faqItems.map((faq) => (
-                                <AccordionItem
-                                  key={faq.id}
-                                  id={faq.id}
-                                  title={faq.question}
-                                >
-                                  <div
-                                    className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_strong]:text-text-primary"
-                                    dangerouslySetInnerHTML={{
-                                      __html: faq.answerHtml,
-                                    }}
-                                  />
-                                </AccordionItem>
-                              ))}
-                            </Accordion>
-                          );
-                        }
-                      }
+                      const { contentHtml, faqItems } = splitMonographWithFaq(
+                        detailData.monograph[activeMonographTab]
+                      );
                       return (
-                        <div
-                          className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_h2]:text-body-semibold [&_h2]:text-text-primary [&_h2]:mt-3 [&_h2]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mb-2 [&_strong]:text-text-primary"
-                          dangerouslySetInnerHTML={{
-                            __html: sanitizeMonographHtml(rawHtml),
-                          }}
-                        />
+                        <div className="space-y-4">
+                          {contentHtml && (
+                            <div
+                              className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_h2]:text-body-semibold [&_h2]:text-text-primary [&_h2]:mt-3 [&_h2]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mb-2 [&_strong]:text-text-primary"
+                              dangerouslySetInnerHTML={{ __html: contentHtml }}
+                            />
+                          )}
+
+                          {faqItems.length > 0 && (
+                            <div className="space-y-2.5">
+                              {contentHtml && (
+                                <h3 className="text-body-semibold text-text-primary pt-1">
+                                  Frequently Asked Questions
+                                </h3>
+                              )}
+                              <Accordion
+                                variant="contained"
+                                indicator="plus"
+                                defaultExpandedKeys={[faqItems[0].id]}
+                                className="w-full"
+                              >
+                                {faqItems.map((faq) => (
+                                  <AccordionItem
+                                    key={faq.id}
+                                    id={faq.id}
+                                    title={faq.question}
+                                  >
+                                    <div
+                                      className="prose prose-sm max-w-none text-caption-1-regular text-text-secondary leading-relaxed [&_strong]:text-text-primary"
+                                      dangerouslySetInnerHTML={{
+                                        __html: faq.answerHtml,
+                                      }}
+                                    />
+                                  </AccordionItem>
+                                ))}
+                              </Accordion>
+                            </div>
+                          )}
+                        </div>
                       );
                     })()}
                 </>
