@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { fail, ok } from "@/core/http/response";
-import { requireRole } from "@/core/rbac/guard";
-import { ROLES } from "@/core/rbac/roles";
+import { requireAdminPermission } from "@/core/rbac/guard";
+import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
 import { OrdersService } from "@/modules/orders/orders.service";
 import type { OrderStatus } from "@/modules/orders/orders.types";
 
@@ -9,7 +9,7 @@ const service = new OrdersService();
 
 export async function GET(req: NextRequest) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.ORDERS_READ);
     const statusParam = req.nextUrl.searchParams.get("status");
     const status: OrderStatus | undefined =
       statusParam === "Pending" || statusParam === "Delivered"

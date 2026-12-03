@@ -8,16 +8,19 @@ import {
   RiHeartPulseLine,
   RiAlarmWarningLine,
   RiFileList3Line,
+  RiGroupLine,
   RiHomeLine,
   RiLogoutBoxRLine,
   RiNurseLine,
   RiSettings4Line,
+  RiShieldUserLine,
   RiSideBarFill,
   RiStethoscopeLine,
   RiTimeLine,
   RiUserAddLine,
   RiUserFollowLine,
 } from "@remixicon/react";
+import { ADMIN_PERMISSIONS, type AdminPermission } from "@/core/rbac/permissions";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Counter } from "@/components/base/badges/counter";
@@ -43,6 +46,7 @@ interface AdminSidebarProps {
     name: string;
     email: string;
     image?: string | null;
+    permissions?: AdminPermission[];
   };
   pendingEmergencies: number;
   mobile?: boolean;
@@ -60,35 +64,85 @@ export function AdminSidebar({
   const [collapsedState, setCollapsed] = useState(false);
   const collapsed = mobile ? false : collapsedState;
 
+  const perms = new Set(admin.permissions ?? []);
+  const can = (p: AdminPermission) => perms.size === 0 || perms.has(p);
+
   const overviewItems: NavItemConfig[] = [
     { label: "Home", href: "/", icon: RiHomeLine },
-    {
-      label: "Emergency",
-      href: "/emergency",
-      icon: RiAlarmWarningLine,
-      badge: pendingEmergencies > 0 ? pendingEmergencies : undefined,
-    },
-    { label: "Pending Orders", href: "/orders", icon: RiTimeLine },
-    { label: "Order History", href: "/orders/history", icon: RiFileList3Line },
+    ...(can(ADMIN_PERMISSIONS.EMERGENCIES_READ)
+      ? [
+          {
+            label: "Emergency",
+            href: "/emergency",
+            icon: RiAlarmWarningLine,
+            badge: pendingEmergencies > 0 ? pendingEmergencies : undefined,
+          },
+        ]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.ORDERS_READ)
+      ? [
+          { label: "Pending Orders", href: "/orders", icon: RiTimeLine },
+          {
+            label: "Order History",
+            href: "/orders/history",
+            icon: RiFileList3Line,
+          },
+        ]
+      : []),
   ];
 
   const staffItems: NavItemConfig[] = [
-    { label: "Register Doctor", href: "/doctors/new", icon: RiUserAddLine },
-    { label: "Doctors", href: "/doctors", icon: RiStethoscopeLine },
-    {
-      label: "Add Emergency Doctor",
-      href: "/emergency-doctors/new",
-      icon: RiHeartPulseLine,
-    },
-    {
-      label: "Emergency Doctors",
-      href: "/emergency-doctors",
-      icon: RiStethoscopeLine,
-    },
-    { label: "Add Nurse", href: "/nurses/new", icon: RiUserAddLine },
-    { label: "Nurses", href: "/nurses", icon: RiNurseLine },
-    { label: "Add Agent", href: "/agents/new", icon: RiUserAddLine },
-    { label: "Agents", href: "/agents", icon: RiUserFollowLine },
+    ...(can(ADMIN_PERMISSIONS.DOCTORS_WRITE)
+      ? [{ label: "Register Doctor", href: "/doctors/new", icon: RiUserAddLine }]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.DOCTORS_READ)
+      ? [{ label: "Doctors", href: "/doctors", icon: RiStethoscopeLine }]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.EMERGENCY_DOCTORS_WRITE)
+      ? [
+          {
+            label: "Add Emergency Doctor",
+            href: "/emergency-doctors/new",
+            icon: RiHeartPulseLine,
+          },
+        ]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.EMERGENCY_DOCTORS_READ)
+      ? [
+          {
+            label: "Emergency Doctors",
+            href: "/emergency-doctors",
+            icon: RiStethoscopeLine,
+          },
+        ]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.NURSES_WRITE)
+      ? [{ label: "Add Nurse", href: "/nurses/new", icon: RiUserAddLine }]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.NURSES_READ)
+      ? [{ label: "Nurses", href: "/nurses", icon: RiNurseLine }]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.AGENTS_WRITE)
+      ? [{ label: "Add Agent", href: "/agents/new", icon: RiUserAddLine }]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.AGENTS_READ)
+      ? [{ label: "Agents", href: "/agents", icon: RiUserFollowLine }]
+      : []),
+  ];
+
+  const accessItems: NavItemConfig[] = [
+    ...(can(ADMIN_PERMISSIONS.ADMINS_READ)
+      ? [
+          {
+            label: "Admins & RBAC",
+            href: "/admins",
+            icon: RiShieldUserLine,
+          },
+        ]
+      : []),
+    ...(can(ADMIN_PERMISSIONS.USERS_READ)
+      ? [{ label: "Users", href: "/users", icon: RiGroupLine }]
+      : []),
   ];
 
   async function handleLogout() {
@@ -193,16 +247,33 @@ export function AdminSidebar({
             {overviewItems.map(renderNavRow)}
           </div>
 
-          <Divider />
+          {staffItems.length > 0 && (
+            <>
+              <Divider />
+              <div className="flex flex-col gap-1">
+                {!collapsed && (
+                  <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                    Staff &amp; Onboarding
+                  </span>
+                )}
+                {staffItems.map(renderNavRow)}
+              </div>
+            </>
+          )}
 
-          <div className="flex flex-col gap-1">
-            {!collapsed && (
-              <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                Staff &amp; Onboarding
-              </span>
-            )}
-            {staffItems.map(renderNavRow)}
-          </div>
+          {accessItems.length > 0 && (
+            <>
+              <Divider />
+              <div className="flex flex-col gap-1">
+                {!collapsed && (
+                  <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                    Access Control
+                  </span>
+                )}
+                {accessItems.map(renderNavRow)}
+              </div>
+            </>
+          )}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { AppError, created, fail } from "@/core/http/response";
-import { requireRole } from "@/core/rbac/guard";
-import { ROLES } from "@/core/rbac/roles";
+import { requireAdminPermission } from "@/core/rbac/guard";
+import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
 import { uploadToR2 } from "@/core/storage/r2";
 
 const ALLOWED_FOLDERS = new Set([
@@ -15,7 +15,7 @@ const ALLOWED_FOLDERS = new Set([
 
 export async function POST(req: NextRequest) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.MEDIA_UPLOAD);
 
     const formData = await req.formData();
     const file = formData.get("file");

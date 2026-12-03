@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { fail, ok } from "@/core/http/response";
-import { requireRole } from "@/core/rbac/guard";
-import { ROLES } from "@/core/rbac/roles";
+import { requireAdminPermission } from "@/core/rbac/guard";
+import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
 import { DoctorsService } from "@/modules/doctors/doctors.service";
 
 const service = new DoctorsService();
@@ -11,7 +11,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.DOCTORS_READ);
     const { id } = await context.params;
     const doctor = await service.getDoctor(id);
     return ok(doctor);
@@ -25,7 +25,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.DOCTORS_WRITE);
     const { id } = await context.params;
     const body = await req.json();
     const updated = await service.updateDoctor(id, body);
@@ -40,7 +40,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.DOCTORS_DELETE);
     const { id } = await context.params;
     await service.deleteDoctor(id);
     return ok({ deleted: true });

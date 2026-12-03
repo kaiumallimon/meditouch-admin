@@ -1,14 +1,17 @@
 import { NextRequest } from "next/server";
 import { created, fail, ok } from "@/core/http/response";
-import { requireRole } from "@/core/rbac/guard";
-import { ROLES } from "@/core/rbac/roles";
+import { requireAdminPermission } from "@/core/rbac/guard";
+import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
 import { EmergencyDoctorsService } from "@/modules/emergency-doctors/emergency-doctors.service";
 
 const service = new EmergencyDoctorsService();
 
 export async function GET(req: NextRequest) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(
+      req.headers,
+      ADMIN_PERMISSIONS.EMERGENCY_DOCTORS_READ
+    );
     const search = req.nextUrl.searchParams.get("q") || undefined;
     const items = await service.list(search);
     return ok(items);
@@ -19,7 +22,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(
+      req.headers,
+      ADMIN_PERMISSIONS.EMERGENCY_DOCTORS_WRITE
+    );
     const body = await req.json();
     const item = await service.create(body);
     return created(item);

@@ -6,6 +6,15 @@ export const ROLES = {
 
 export type AppRole = (typeof ROLES)[keyof typeof ROLES];
 
+export const ADMIN_ROLES = {
+  SUPER_ADMIN: "super_admin",
+  OPERATIONS_ADMIN: "operations_admin",
+  STAFF_ADMIN: "staff_admin",
+  SUPPORT_ADMIN: "support_admin",
+} as const;
+
+export type AdminRole = (typeof ADMIN_ROLES)[keyof typeof ADMIN_ROLES];
+
 export const PANELS = {
   WEB_ADMIN: "web_admin",
   FLUTTER_USER: "flutter_user",
@@ -28,6 +37,15 @@ export function isValidRole(value: unknown): value is AppRole {
   );
 }
 
+export function isValidAdminRole(value: unknown): value is AdminRole {
+  return (
+    value === ADMIN_ROLES.SUPER_ADMIN ||
+    value === ADMIN_ROLES.OPERATIONS_ADMIN ||
+    value === ADMIN_ROLES.STAFF_ADMIN ||
+    value === ADMIN_ROLES.SUPPORT_ADMIN
+  );
+}
+
 export function isValidPanel(value: unknown): value is PanelType {
   return (
     value === PANELS.WEB_ADMIN ||
@@ -37,7 +55,7 @@ export function isValidPanel(value: unknown): value is PanelType {
 }
 
 /**
- * Enforces strict panel isolation:
+ * Enforces strict panel authentication isolation:
  * - web_admin allows ONLY 'admin'
  * - flutter_user allows ONLY 'user'
  * - flutter_doctor allows ONLY 'doctor'

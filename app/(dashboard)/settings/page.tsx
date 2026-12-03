@@ -1,4 +1,5 @@
 import { getAdminServerSession } from "@/core/rbac/guard";
+import { ADMIN_ROLE_LABELS } from "@/core/rbac/permissions";
 import { Chip } from "@/components/base/badges/chip";
 import { Divider } from "@/components/base/divider/divider";
 
@@ -40,10 +41,24 @@ export default async function SettingsPage() {
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-text-secondary">Role</span>
+            <span className="text-text-secondary">Admin RBAC Role</span>
             <Chip color="purple" variant="subtle">
-              {admin?.role}
+              {admin?.adminRole
+                ? ADMIN_ROLE_LABELS[admin.adminRole]
+                : admin?.role}
             </Chip>
+          </div>
+          <div className="space-y-2 pt-1">
+            <span className="text-text-secondary text-caption-1-semibold uppercase tracking-wider">
+              Granted Permissions ({admin?.permissions.length ?? 0})
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {admin?.permissions.map((p) => (
+                <Chip key={p} color="neutral" variant="caption">
+                  {p}
+                </Chip>
+              ))}
+            </div>
           </div>
         </div>
       </div>

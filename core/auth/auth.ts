@@ -30,6 +30,11 @@ export const auth = betterAuth({
         defaultValue: ROLES.USER,
         input: false, // Prevents public sign-up from self-assigning 'admin' or 'doctor'
       },
+      adminRole: {
+        type: "string",
+        required: false,
+        input: false,
+      },
       phone: {
         type: "string",
         required: false,

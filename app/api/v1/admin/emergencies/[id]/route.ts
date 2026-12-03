@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { fail, ok } from "@/core/http/response";
-import { requireRole } from "@/core/rbac/guard";
-import { ROLES } from "@/core/rbac/roles";
+import { requireAdminPermission } from "@/core/rbac/guard";
+import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
 import { EmergenciesService } from "@/modules/emergencies/emergencies.service";
 
 const service = new EmergenciesService();
@@ -11,7 +11,10 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole(req.headers, ROLES.ADMIN);
+    await requireAdminPermission(
+      req.headers,
+      ADMIN_PERMISSIONS.EMERGENCIES_WRITE
+    );
     const { id } = await context.params;
     const body = (await req.json()) as { status: "pending" | "done" };
     const updated = await service.updateStatus(id, body.status);

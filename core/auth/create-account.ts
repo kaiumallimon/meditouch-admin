@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/core/auth/auth";
 import { getDb } from "@/core/db/mongodb";
 import { AppError } from "@/core/http/response";
-import { type AppRole } from "@/core/rbac/roles";
+import { type AdminRole, type AppRole, ROLES } from "@/core/rbac/roles";
 
 export function generateSecurePassword(length = 12): string {
   const charset =
@@ -22,6 +22,8 @@ export interface CreatePanelAccountInput {
   phone?: string;
   image?: string;
   role: AppRole;
+  adminRole?: AdminRole;
+  password?: string;
 }
 
 export async function createPanelAccount(
@@ -40,7 +42,7 @@ export async function createPanelAccount(
     );
   }
 
-  const temporaryPassword = generateSecurePassword(12);
+  const temporaryPassword = input.password || generateSecurePassword(12);
 
   // Create Better Auth user + credential account without affecting caller's session
   const created = await auth.api.signUpEmail({
@@ -61,13 +63,21 @@ export async function createPanelAccount(
     );
   }
 
-  // Assign the exact RBAC role in MongoDB
+  // Assign the exact RBAC role (and adminRole for admins) in MongoDB
   const filter = ObjectId.isValid(created.user.id)
     ? { $or: [{ _id: new ObjectId(created.user.id) }, { id: created.user.id }] }
     : { id: created.user.id };
 
+  const updateFields: Record<string, unknown> = {
+    role: input.role,
+    updatedAt: new Date(),
+  };
+  if (input.role === ROLES.ADMIN && input.adminRole) {
+    updateFields.adminRole = input.adminRole;
+  }
+
   await db.collection("user").updateOne(filter, {
-    $set: { role: input.role, updatedAt: new Date() },
+    $set: updateFields,
   });
 
   // Clean up any session created during signUpEmail
