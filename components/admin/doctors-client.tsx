@@ -577,7 +577,7 @@ export function DoctorsClient({
       });
       const json = (await res.json()) as {
         success: boolean;
-        data?: { doctor: DoctorEntity; emailSent: boolean };
+        data?: { doctor: DoctorEntity; emailSent: boolean; emailNote?: string };
         error?: { message: string };
       };
 
@@ -585,11 +585,16 @@ export function DoctorsClient({
         throw new Error(json.error?.message || "Failed to register doctor");
       }
 
-      toast.success(
-        json.data?.emailSent
-          ? "Doctor registered & credentials emailed!"
-          : "Doctor registered successfully!"
-      );
+      if (json.data?.emailSent) {
+        toast.success("Doctor registered & credentials emailed!");
+      } else {
+        toast.success("Doctor registered successfully.");
+        toast.warning(
+          json.data?.emailNote
+            ? `Credentials email failed: ${json.data.emailNote}`
+            : "Credentials email could not be sent."
+        );
+      }
       setRegisterOpen(false);
       resetRegisterForm();
       setPage(1);
