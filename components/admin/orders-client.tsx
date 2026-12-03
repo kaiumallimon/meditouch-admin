@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RiCheckboxCircleLine, RiShoppingBag3Line } from "@remixicon/react";
 import type { OrderEntity, OrderStatus } from "@/modules/orders/orders.types";
 import { Chip } from "@/components/base/badges/chip";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import {
@@ -63,27 +64,27 @@ export function OrdersClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-            <RiShoppingBag3Line className="size-6 text-accent-500" />
-            {mode === "Pending" ? "Pending Orders" : "Order History"}
-          </h1>
-          <p className="text-body-regular text-text-secondary">
-            {mode === "Pending"
-              ? "Review awaiting e-pharmacy orders and mark them as delivered."
-              : "Completed and delivered pharmacy orders."}
-          </p>
-        </div>
-
-        <SearchField
-          aria-label="Search orders"
-          placeholder="Search customer, address, payment..."
-          value={search}
-          onChange={setSearch}
-          className="w-full sm:w-72"
-        />
-      </div>
+      <PageHeader
+        title={mode === "Pending" ? "Pending Orders" : "Order History"}
+        breadcrumbs={
+          mode === "Pending"
+            ? [{ label: "Home", href: "/" }, { label: "Pending Orders" }]
+            : [
+                { label: "Home", href: "/" },
+                { label: "Pending Orders", href: "/orders" },
+                { label: "Order History" },
+              ]
+        }
+        actions={
+          <SearchField
+            aria-label="Search orders"
+            placeholder="Search customer, address, payment..."
+            value={search}
+            onChange={setSearch}
+            className="w-full sm:w-72"
+          />
+        }
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

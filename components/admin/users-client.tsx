@@ -6,6 +6,7 @@ import { ADMIN_ROLE_LABELS } from "@/core/rbac/permissions";
 import { ROLES, type AppRole } from "@/core/rbac/roles";
 import type { PlatformUserEntity } from "@/modules/users/users.types";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -74,41 +75,37 @@ export function UsersClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-            <RiGroupLine className="size-6 text-accent-500" />
-            Platform Users
-          </h1>
-          <p className="text-body-regular text-text-secondary">
-            View all registered accounts across Admin Web, Flutter Patient, and
-            Flutter Doctor panels.
-          </p>
-        </div>
+      <PageHeader
+        title="Platform Users"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Platform Users" },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="Filter by role"
+              selectedKey={roleFilter}
+              onSelectionChange={(k) => setRoleFilter(String(k) || "all")}
+              size="sm"
+              triggerClassName="rounded-full px-3.5 min-w-[150px] justify-between"
+            >
+              <SelectItem id="all">All Roles</SelectItem>
+              <SelectItem id={ROLES.USER}>Patients (user)</SelectItem>
+              <SelectItem id={ROLES.DOCTOR}>Doctors (doctor)</SelectItem>
+              <SelectItem id={ROLES.ADMIN}>Admins (admin)</SelectItem>
+            </Select>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            aria-label="Filter by role"
-            selectedKey={roleFilter}
-            onSelectionChange={(k) => setRoleFilter(String(k) || "all")}
-            size="sm"
-            triggerClassName="rounded-full px-3.5 min-w-[150px] justify-between"
-          >
-            <SelectItem id="all">All Roles</SelectItem>
-            <SelectItem id={ROLES.USER}>Patients (user)</SelectItem>
-            <SelectItem id={ROLES.DOCTOR}>Doctors (doctor)</SelectItem>
-            <SelectItem id={ROLES.ADMIN}>Admins (admin)</SelectItem>
-          </Select>
-
-          <SearchField
-            aria-label="Search users"
-            placeholder="Search by name or email..."
-            value={search}
-            onChange={setSearch}
-            className="w-full sm:w-64"
-          />
-        </div>
-      </div>
+            <SearchField
+              aria-label="Search users"
+              placeholder="Search by name or email..."
+              value={search}
+              onChange={setSearch}
+              className="w-full sm:w-64"
+            />
+          </div>
+        }
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

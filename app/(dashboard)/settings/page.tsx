@@ -2,6 +2,7 @@ import { getAdminServerSession } from "@/core/rbac/guard";
 import { ADMIN_ROLE_LABELS } from "@/core/rbac/permissions";
 import { Chip } from "@/components/base/badges/chip";
 import { Divider } from "@/components/base/divider/divider";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +11,10 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-title-1-semibold text-text-primary">Settings</h1>
-        <p className="text-body-regular text-text-secondary">
-          Administrator session &amp; platform configuration overview.
-        </p>
-      </div>
+      <PageHeader
+        title="Settings"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Settings" }]}
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6 space-y-4">
         <div>

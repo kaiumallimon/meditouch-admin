@@ -102,7 +102,7 @@ html.dark {
 body {
   background-color: var(--color-background-full);
   color: var(--color-text-primary);
-  font-family: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* MediTouch soft violet primary/accent ramp */
@@ -126,7 +126,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-bricolage), var(--font-manrope), sans-serif;
+  font-family: var(--font-bricolage), var(--font-inter), sans-serif;
 }
 
 .dark input:-webkit-autofill,

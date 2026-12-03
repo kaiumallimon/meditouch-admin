@@ -9,6 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { PageHeader } from "@/components/layout/page-header";
 
 export default function AddAgentPage() {
   const router = useRouter();
@@ -69,16 +70,14 @@ export default function AddAgentPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-          <RiUserAddLine className="size-6 text-accent-500" />
-          Add an Agent
-        </h1>
-        <p className="text-body-regular text-text-secondary">
-          Provisions a Better Auth account and creates an agent record in
-          MongoDB.
-        </p>
-      </div>
+      <PageHeader
+        title="Add an Agent"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Agents", href: "/agents" },
+          { label: "Add Agent" },
+        ]}
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6">
         <form onSubmit={handleSubmit} className="space-y-5">

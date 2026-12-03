@@ -21,6 +21,7 @@ import type {
   PaginatedDoctorsResult,
 } from "@/modules/doctors/doctors.types";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
+import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
@@ -388,18 +389,10 @@ export function DoctorsClient({
   return (
     <div className="w-full space-y-6 pb-12">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-title-1-medium text-text-primary flex items-center gap-2">
-            <RiStethoscopeLine className="size-6 text-accent-500" />
-            Doctors
-          </h1>
-          <p className="text-body-2-regular text-text-secondary mt-1">
-            Manage registered doctors, filter by specialization, and onboard new
-            specialists.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Doctors"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Doctors" }]}
+      />
 
       {/* 2. Stats Cards */}
       <StatCards variant="footer" stats={statsCards} />

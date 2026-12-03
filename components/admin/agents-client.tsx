@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiUserFollowLine } from "@remixicon/react";
 import type { AgentEntity } from "@/modules/agents/agents.types";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { PageHeader } from "@/components/layout/page-header";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -49,36 +50,30 @@ export function AgentsClient({ initialItems }: { initialItems: AgentEntity[] }) 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-            <RiUserFollowLine className="size-6 text-accent-500" />
-            Agents
-          </h1>
-          <p className="text-body-regular text-text-secondary">
-            Manage field agents assisting patients with appointments.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <SearchField
-            aria-label="Search agents"
-            placeholder="Search agents..."
-            value={search}
-            onChange={setSearch}
-            className="w-full sm:w-64"
-          />
-          <ButtonLink
-            href="/agents/new"
-            variant="primary"
-            size="medium"
-            leadingIcon={RiAddLine}
-            className="rounded-full px-4"
-          >
-            Add Agent
-          </ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        title="Agents"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Agents" }]}
+        actions={
+          <>
+            <SearchField
+              aria-label="Search agents"
+              placeholder="Search agents..."
+              value={search}
+              onChange={setSearch}
+              className="w-full sm:w-64"
+            />
+            <ButtonLink
+              href="/agents/new"
+              variant="primary"
+              size="medium"
+              leadingIcon={RiAddLine}
+              className="rounded-full px-4"
+            >
+              Add Agent
+            </ButtonLink>
+          </>
+        }
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

@@ -16,6 +16,7 @@ import {
 import { ADMIN_ROLES, type AdminRole } from "@/core/rbac/roles";
 import type { PlatformUserEntity } from "@/modules/users/users.types";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -163,39 +164,35 @@ export function AdminsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-            <RiShieldUserLine className="size-6 text-accent-500" />
-            Admins &amp; RBAC
-          </h1>
-          <p className="text-body-regular text-text-secondary">
-            Manage multiple administrator accounts and role-based access
-            control for the admin panel.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <SearchField
-            aria-label="Search admins"
-            placeholder="Search admins..."
-            value={search}
-            onChange={setSearch}
-            className="w-full sm:w-64"
-          />
-          {canWrite && (
-            <Button
-              variant="primary"
-              size="medium"
-              leadingIcon={RiAddLine}
-              className="rounded-full px-4"
-              onClick={() => setModalOpen(true)}
-            >
-              Add Admin
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Admins & RBAC"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Admins & RBAC" },
+        ]}
+        actions={
+          <>
+            <SearchField
+              aria-label="Search admins"
+              placeholder="Search admins..."
+              value={search}
+              onChange={setSearch}
+              className="w-full sm:w-64"
+            />
+            {canWrite && (
+              <Button
+                variant="primary"
+                size="medium"
+                leadingIcon={RiAddLine}
+                className="rounded-full px-4"
+                onClick={() => setModalOpen(true)}
+              >
+                Add Admin
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

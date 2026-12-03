@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiHeartPulseLine } from "@remixicon/react";
 import type { EmergencyDoctorEntity } from "@/modules/emergency-doctors/emergency-doctors.types";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -56,36 +57,33 @@ export function EmergencyDoctorsClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-            <RiHeartPulseLine className="size-6 text-accent-500" />
-            Emergency Doctors
-          </h1>
-          <p className="text-body-regular text-text-secondary">
-            Manage on-call emergency doctors across partner hospitals.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <SearchField
-            aria-label="Search emergency doctors"
-            placeholder="Search emergency doctors..."
-            value={search}
-            onChange={setSearch}
-            className="w-full sm:w-64"
-          />
-          <ButtonLink
-            href="/emergency-doctors/new"
-            variant="primary"
-            size="medium"
-            leadingIcon={RiAddLine}
-            className="rounded-full px-4"
-          >
-            Add
-          </ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        title="Emergency Doctors"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Emergency Doctors" },
+        ]}
+        actions={
+          <>
+            <SearchField
+              aria-label="Search emergency doctors"
+              placeholder="Search emergency doctors..."
+              value={search}
+              onChange={setSearch}
+              className="w-full sm:w-64"
+            />
+            <ButtonLink
+              href="/emergency-doctors/new"
+              variant="primary"
+              size="medium"
+              leadingIcon={RiAddLine}
+              className="rounded-full px-4"
+            >
+              Add
+            </ButtonLink>
+          </>
+        }
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

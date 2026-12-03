@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiNurseLine } from "@remixicon/react";
 import type { NurseEntity } from "@/modules/nurses/nurses.types";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { PageHeader } from "@/components/layout/page-header";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -49,36 +50,30 @@ export function NursesClient({ initialItems }: { initialItems: NurseEntity[] }) 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-            <RiNurseLine className="size-6 text-accent-500" />
-            Nurses
-          </h1>
-          <p className="text-body-regular text-text-secondary">
-            Manage registered nurses available for home care.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <SearchField
-            aria-label="Search nurses"
-            placeholder="Search nurses..."
-            value={search}
-            onChange={setSearch}
-            className="w-full sm:w-64"
-          />
-          <ButtonLink
-            href="/nurses/new"
-            variant="primary"
-            size="medium"
-            leadingIcon={RiAddLine}
-            className="rounded-full px-4"
-          >
-            Add Nurse
-          </ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        title="Nurses"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Nurses" }]}
+        actions={
+          <>
+            <SearchField
+              aria-label="Search nurses"
+              placeholder="Search nurses..."
+              value={search}
+              onChange={setSearch}
+              className="w-full sm:w-64"
+            />
+            <ButtonLink
+              href="/nurses/new"
+              variant="primary"
+              size="medium"
+              leadingIcon={RiAddLine}
+              className="rounded-full px-4"
+            >
+              Add Nurse
+            </ButtonLink>
+          </>
+        }
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

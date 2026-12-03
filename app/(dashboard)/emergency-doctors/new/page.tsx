@@ -9,6 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { PageHeader } from "@/components/layout/page-header";
 
 export default function AddEmergencyDoctorPage() {
   const router = useRouter();
@@ -68,15 +69,14 @@ export default function AddEmergencyDoctorPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-title-1-semibold text-text-primary flex items-center gap-2">
-          <RiHeartPulseLine className="size-6 text-accent-500" />
-          Add Emergency Doctor
-        </h1>
-        <p className="text-body-regular text-text-secondary">
-          Register an on-call emergency doctor for rapid dispatch.
-        </p>
-      </div>
+      <PageHeader
+        title="Add Emergency Doctor"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Emergency Doctors", href: "/emergency-doctors" },
+          { label: "Add Emergency Doctor" },
+        ]}
+      />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
