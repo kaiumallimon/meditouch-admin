@@ -83,7 +83,7 @@ export function PageHeader({
   return (
     <div
       className={cx(
-        "sticky top-0 z-20 -mx-1 bg-background-full/95 px-1 pt-1 pb-3 backdrop-blur-sm",
+        "sticky top-0 z-20 -mx-2 bg-background-full px-2 pt-2 pb-4 sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6",
         className
       )}
     >
@@ -105,10 +105,10 @@ export function PageHeader({
         )}
       </div>
 
-      {/* Bottom fade matching sidebar header/footer scroll fade */}
+      {/* Smooth bottom fade matching sidebar scroll fade */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b from-background-full via-background-full/80 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-full h-10 bg-linear-to-b from-background-full via-background-full/80 to-transparent"
       />
     </div>
   );

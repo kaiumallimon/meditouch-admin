@@ -29,7 +29,7 @@ export default async function DashboardLayout({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <main className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-6">
+        <main className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-4 lg:px-6 space-y-6">
           {children}
         </main>
       </div>
