@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RiArrowRightSLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiMenuLine } from "@remixicon/react";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { useMobileNav } from "@/components/layout/mobile-nav-provider";
 import { cx } from "@/utils/cx";
 
 export interface BreadcrumbItem {
@@ -80,6 +84,8 @@ export function PageHeader({
   actions,
   className,
 }: PageHeaderProps) {
+  const mobileNav = useMobileNav();
+
   return (
     <div
       className={cx(
@@ -88,16 +94,29 @@ export function PageHeader({
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="truncate font-[family-name:var(--font-bricolage)] text-display-4-semibold text-text-primary">
-            {title}
-          </h1>
-
-          {subtitle && (
-            <p className="text-body-2-regular text-text-secondary">
-              {subtitle}
-            </p>
+        <div className="flex min-w-0 items-start gap-3">
+          {mobileNav && (
+            <div className="lg:hidden pt-1">
+              <IconButton
+                icon={RiMenuLine}
+                size="small"
+                aria-label="Open navigation"
+                onClick={mobileNav.open}
+              />
+            </div>
           )}
+
+          <div className="min-w-0 space-y-1">
+            <h1 className="truncate font-[family-name:var(--font-bricolage)] text-display-4-semibold text-text-primary">
+              {title}
+            </h1>
+
+            {subtitle && (
+              <p className="text-body-2-regular text-text-secondary">
+                {subtitle}
+              </p>
+            )}
+          </div>
         </div>
 
         {actions && (

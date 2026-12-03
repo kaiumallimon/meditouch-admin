@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getAdminServerSession } from "@/core/rbac/guard";
 import { EmergenciesRepository } from "@/modules/emergencies/emergencies.repository";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
+import { MobileNavProvider } from "@/components/layout/mobile-nav-provider";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,12 @@ export default async function DashboardLayout({
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <main className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-4 lg:px-6 space-y-6">
-          {children}
+          <MobileNavProvider
+            admin={admin}
+            pendingEmergencies={pendingEmergencies}
+          >
+            {children}
+          </MobileNavProvider>
         </main>
       </div>
     </div>
