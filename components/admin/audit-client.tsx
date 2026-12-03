@@ -200,17 +200,20 @@ export function AuditClient({
       <div className="grid gap-4 lg:grid-cols-12">
         <LineChartCard
           title="Activity Over Time"
-          subtitle="Hourly API & security event volume across the last 7 days"
-          headline={data.stats.totalEvents.toLocaleString()}
+          subtitle="Daily API & security event volume across the last 7 days"
+          headline={`${data.stats.totalEvents.toLocaleString()} ${
+            data.stats.totalEvents === 1 ? "event" : "events"
+          }`}
           badge="7 Days"
           data={data.stats.activityOverTime}
           className="lg:col-span-7"
         />
         <BarListCard
           title="Event Distribution"
-          subtitle="Most frequent audited actions by category"
+          subtitle="Top 5 most frequent audited actions"
           metricLabel="Events"
           items={data.stats.eventDistribution}
+          initialVisible={5}
           className="lg:col-span-5"
         />
       </div>

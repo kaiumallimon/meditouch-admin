@@ -119,12 +119,12 @@ export class AuditRepository {
           { $match: { timestamp: { $gte: sevenDaysAgo } } },
           {
             $group: {
-              _id: { $substr: ["$timestamp", 0, 13] }, // YYYY-MM-DDTHH
+              _id: { $substr: ["$timestamp", 0, 10] }, // YYYY-MM-DD
               count: { $sum: 1 },
             },
           },
           { $sort: { _id: 1 } },
-          { $limit: 48 },
+          { $limit: 7 },
         ])
         .toArray(),
       col
@@ -137,16 +137,22 @@ export class AuditRepository {
             },
           },
           { $sort: { count: -1 } },
-          { $limit: 12 },
+          { $limit: 5 },
         ])
         .toArray(),
     ]);
 
     const activityOverTime: AuditActivityPoint[] = activityRaw.map((pt) => {
-      const hourPart = pt._id.slice(11, 13);
-      const datePart = pt._id.slice(5, 10);
+      const dateObj = new Date(`${pt._id}T00:00:00Z`);
+      const label = Number.isNaN(dateObj.getTime())
+        ? pt._id
+        : dateObj.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            timeZone: "UTC",
+          });
       return {
-        label: `${datePart} ${hourPart}:00`,
+        label,
         value: pt.count,
       };
     });
