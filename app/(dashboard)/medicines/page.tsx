@@ -47,5 +47,10 @@ export default async function MedicinesPage() {
     // Keep empty fallback
   }
 
-  return <MedicinesClient initialData={initialData} />;
+  return (
+    <MedicinesClient
+      initialData={initialData}
+      canWrite={hasAdminPermission(role, ADMIN_PERMISSIONS.MEDICINES_WRITE)}
+    />
+  );
 }

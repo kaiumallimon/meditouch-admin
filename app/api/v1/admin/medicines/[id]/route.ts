@@ -25,3 +25,26 @@ export const GET = withAudit<{ params: Promise<{ id: string }> }>(
     }
   }
 );
+
+export const PATCH = withAudit<{ params: Promise<{ id: string }> }>(
+  {
+    category: "operations",
+    action: "medicines.update",
+    resourceType: "medicine",
+    getTargetId: async (_req, ctx) => (await ctx.params).id,
+  },
+  async (req, context) => {
+    try {
+      await requireAdminPermission(
+        req.headers,
+        ADMIN_PERMISSIONS.MEDICINES_WRITE
+      );
+      const { id } = await context.params;
+      const body = await req.json();
+      const updated = await service.updateInventoryAndPricing(id, body);
+      return ok(updated);
+    } catch (error) {
+      return fail(error);
+    }
+  }
+);

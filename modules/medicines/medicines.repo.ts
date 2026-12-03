@@ -300,4 +300,64 @@ export class MedicinesRepository {
       alternativeBrands,
     };
   }
+
+  async updateInventoryAndPricing(
+    idOrSlug: string,
+    payload: {
+      stockCount: number;
+      inStock: boolean;
+      isAvailable: boolean;
+      unitPrice: number;
+      packSize?: string;
+      unitPrices?: MedicineUnitPrice[];
+      discountType: "Percentage" | "Fixed";
+      discountValue: number;
+      isDiscountable: boolean;
+      rxRequired?: boolean;
+    }
+  ): Promise<MedicineCardItem | null> {
+    const db = await getDb();
+    const medCol = db.collection(MEDICINES_COLLECTION);
+
+    const orFilters: Filter<Document>[] = [{ slug: idOrSlug }, { id: idOrSlug }];
+    if (ObjectId.isValid(idOrSlug)) {
+      orFilters.unshift({ _id: new ObjectId(idOrSlug) });
+    }
+
+    const $set: Record<string, unknown> = {
+      stock_count: payload.stockCount,
+      in_stock: payload.inStock,
+      is_available: payload.isAvailable,
+      unit_price: payload.unitPrice,
+      discount_type: payload.discountType,
+      discount_value: payload.discountValue,
+      is_discountable: payload.isDiscountable,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (payload.packSize) {
+      $set.pack_size = payload.packSize;
+    }
+    if (payload.unitPrices) {
+      $set.unit_prices = payload.unitPrices.map((u) => ({
+        id: u.id,
+        unit: u.unit,
+        unit_size: u.unitSize,
+        price: u.price,
+      }));
+    }
+    if (payload.rxRequired !== undefined) {
+      $set.rx_required = payload.rxRequired;
+      $set.requires_prescription = payload.rxRequired;
+    }
+
+    const res = await medCol.findOneAndUpdate(
+      { $or: orFilters },
+      { $set },
+      { returnDocument: "after" }
+    );
+
+    if (!res) return null;
+    return mapMedicineDoc(res);
+  }
 }

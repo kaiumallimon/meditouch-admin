@@ -6,11 +6,13 @@ import {
   RiCapsuleFill,
   RiCapsuleLine,
   RiCheckDoubleLine,
+  RiEditLine,
   RiFileShield2Line,
   RiFilterOffLine,
   RiLayoutGridLine,
   RiListCheck2,
   RiPriceTag3Line,
+  RiSaveLine,
   RiShieldCheckLine,
   RiStore2Line,
 } from "@remixicon/react";
@@ -21,11 +23,14 @@ import {
 import { Accordion, AccordionItem } from "@/components/base/accordion/accordion";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { DetailSheet } from "@/components/base/sheet/detail-sheet";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Switch } from "@/components/base/switch/switch";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
@@ -33,12 +38,14 @@ import type {
   MedicineCardItem,
   MedicineDetailEntity,
   MedicineSortOption,
+  MedicineUnitPrice,
   PaginatedMedicinesResult,
 } from "@/modules/medicines/medicines.types";
 import { cx } from "@/utils/cx";
 
 interface MedicinesClientProps {
   initialData: PaginatedMedicinesResult;
+  canWrite?: boolean;
 }
 
 function sanitizeMonographHtml(html: string): string {
@@ -123,6 +130,16 @@ function calcDiscountedPrice(
   return Math.max(0, Number((price - discountValue).toFixed(2)));
 }
 
+function formatDiscountLabel(
+  discountType: string,
+  discountValue: number
+): string {
+  if (discountType.toLowerCase().includes("percent")) {
+    return `-${discountValue}%`;
+  }
+  return `-৳${discountValue.toLocaleString()}`;
+}
+
 function MedicineImage({
   src,
   alt,
@@ -165,7 +182,10 @@ function MedicineImage({
   );
 }
 
-export function MedicinesClient({ initialData }: MedicinesClientProps) {
+export function MedicinesClient({
+  initialData,
+  canWrite = false,
+}: MedicinesClientProps) {
   const [data, setData] = useState<PaginatedMedicinesResult>(initialData);
   const [loading, setLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -193,6 +213,29 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
   const [detailData, setDetailData] = useState<MedicineDetailEntity | null>(null);
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
   const [activeMonographTab, setActiveMonographTab] = useState<string>("");
+
+  // Inventory, pricing & offer editor state
+  const [editMode, setEditMode] = useState(false);
+  const [editStockCount, setEditStockCount] = useState("0");
+  const [editInStock, setEditInStock] = useState(true);
+  const [editUnitPrice, setEditUnitPrice] = useState("0");
+  const [editUnitPrices, setEditUnitPrices] = useState<MedicineUnitPrice[]>([]);
+  const [editDiscountType, setEditDiscountType] = useState<"Percentage" | "Fixed">(
+    "Percentage"
+  );
+  const [editDiscountValue, setEditDiscountValue] = useState("0");
+  const [saving, setSaving] = useState(false);
+
+  const syncEditForm = useCallback((med: MedicineCardItem) => {
+    setEditStockCount(String(med.stockCount ?? 0));
+    setEditInStock(med.inStock);
+    setEditUnitPrice(String(med.unitPrice ?? 0));
+    setEditUnitPrices(med.unitPrices.map((u) => ({ ...u })));
+    setEditDiscountType(
+      med.discountType.toLowerCase().includes("fixed") ? "Fixed" : "Percentage"
+    );
+    setEditDiscountValue(String(med.discountValue ?? 0));
+  }, []);
 
   const didMountRef = useRef(false);
 
@@ -266,6 +309,8 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
     setDetailData(null);
     setSelectedUnitIdx(0);
     setActiveMonographTab("");
+    setEditMode(false);
+    syncEditForm(item);
     setSheetOpen(true);
     setDetailLoading(true);
     try {
@@ -309,6 +354,8 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
       }
       setSelectedPreview(json.data.medicine);
       setDetailData(json.data);
+      setEditMode(false);
+      syncEditForm(json.data.medicine);
       const firstKey = Object.keys(json.data.monograph)[0] ?? "";
       setActiveMonographTab(firstKey);
     } catch (err) {
@@ -345,6 +392,69 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
       maxPrice.trim() ||
       sort !== "featured"
   );
+
+  async function handleSaveInventoryAndPricing(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeMedicine) return;
+    setSaving(true);
+    try {
+      const parsedStock = Math.max(0, Math.floor(Number(editStockCount) || 0));
+      const parsedUnitPrice =
+        editUnitPrices.length > 0
+          ? Number(editUnitPrices[0].price) || 0
+          : Math.max(0, Number(editUnitPrice) || 0);
+      const parsedDiscount = Math.max(0, Number(editDiscountValue) || 0);
+
+      const res = await fetch(
+        `/api/v1/admin/medicines/${encodeURIComponent(activeMedicine.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            stockCount: parsedStock,
+            inStock: parsedStock > 0 && editInStock,
+            isAvailable: parsedStock > 0 && editInStock,
+            unitPrice: parsedUnitPrice,
+            unitPrices:
+              editUnitPrices.length > 0 ? editUnitPrices : undefined,
+            discountType: editDiscountType,
+            discountValue: parsedDiscount,
+            isDiscountable: parsedDiscount > 0,
+          }),
+        }
+      );
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: MedicineCardItem;
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || "Failed to update medicine");
+      }
+
+      const updated = json.data;
+      setSelectedPreview(updated);
+      setDetailData((prev) =>
+        prev ? { ...prev, medicine: updated } : prev
+      );
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === updated.id ? updated : item
+        ),
+      }));
+      syncEditForm(updated);
+      setEditMode(false);
+      toast.success("Inventory, pricing & offer updated!");
+      void fetchMedicines();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to update medicine"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const statsCards: Stat[] = useMemo(
     () => [
@@ -671,7 +781,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
 
                       {hasDiscount && (
                         <span className="absolute left-2.5 top-2.5 rounded-full bg-status-rose-background px-2.5 py-0.5 text-caption-2-semibold text-status-rose-text">
-                          -{med.discountValue}%
+                          {formatDiscountLabel(med.discountType, med.discountValue)}
                         </span>
                       )}
 
@@ -693,18 +803,28 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
                       <span
                         className={cx(
                           "inline-flex items-center gap-1 text-caption-2-medium shrink-0",
-                          med.inStock
-                            ? "text-status-lime-text"
-                            : "text-status-rose-text"
+                          !med.inStock
+                            ? "text-status-rose-text"
+                            : med.stockCount <= 10
+                              ? "text-status-orange-text"
+                              : "text-status-lime-text"
                         )}
                       >
                         <span
                           className={cx(
                             "size-1.5 rounded-full",
-                            med.inStock ? "bg-emerald-500" : "bg-rose-500"
+                            !med.inStock
+                              ? "bg-rose-500"
+                              : med.stockCount <= 10
+                                ? "bg-amber-500"
+                                : "bg-emerald-500"
                           )}
                         />
-                        {med.inStock ? "In stock" : "Out"}
+                        {!med.inStock
+                          ? "Out"
+                          : med.stockCount <= 10
+                            ? `Low (${med.stockCount})`
+                            : `In stock (${med.stockCount})`}
                       </span>
                     </div>
 
@@ -794,7 +914,10 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
                         </Chip>
                         {hasDiscount && (
                           <Chip color="rose" variant="caption">
-                            -{med.discountValue}%
+                            {formatDiscountLabel(
+                              med.discountType,
+                              med.discountValue
+                            )}
                           </Chip>
                         )}
                       </div>
@@ -949,58 +1072,289 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
               </div>
             </div>
 
-            {/* Pack / Unit Pricing Selector */}
-            {activeMedicine.unitPrices.length > 0 && (
-              <div className="rounded-2xl border border-separator-border bg-background-primary-default p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-caption-1-semibold text-text-primary">
-                    <RiPriceTag3Line className="size-4 text-accent-500" />
-                    Pack &amp; Unit Pricing
-                  </span>
+            {/* Pack / Unit Pricing, Inventory & Offers */}
+            <div className="rounded-2xl border border-separator-border bg-background-primary-default p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-caption-1-semibold text-text-primary">
+                  <RiPriceTag3Line className="size-4 text-accent-500" />
+                  Inventory, Pricing &amp; Offer
+                </span>
+                <div className="flex items-center gap-2">
                   {activeMedicine.discountValue > 0 && (
                     <Chip color="rose" variant="caption">
-                      Save {activeMedicine.discountValue}%
+                      Save{" "}
+                      {activeMedicine.discountType
+                        .toLowerCase()
+                        .includes("percent")
+                        ? `${activeMedicine.discountValue}%`
+                        : `৳${activeMedicine.discountValue.toLocaleString()}`}
                     </Chip>
                   )}
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {activeMedicine.unitPrices.map((up, idx) => {
-                    const active = idx === selectedUnitIdx;
-                    const finalPrice = calcDiscountedPrice(
-                      up.price,
-                      activeMedicine.discountType,
-                      activeMedicine.discountValue
-                    );
-                    return (
-                      <button
-                        key={`${up.unit}-${idx}`}
-                        type="button"
-                        onClick={() => setSelectedUnitIdx(idx)}
-                        className={cx(
-                          "rounded-xl border px-3 py-2 text-left transition-colors",
-                          active
-                            ? "border-accent-500 bg-accent-500/10 text-text-primary"
-                            : "border-separator-border bg-background-primary-default text-text-secondary hover:border-accent-500/40"
-                        )}
-                      >
-                        <div className="text-caption-1-semibold">{up.unit}</div>
-                        <div className="flex items-baseline gap-1.5 mt-0.5">
-                          <span className="text-body-semibold text-accent-500">
-                            ৳{finalPrice.toLocaleString()}
-                          </span>
-                          {finalPrice < up.price && (
-                            <span className="text-caption-2-regular text-text-tertiary line-through">
-                              ৳{up.price.toLocaleString()}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
+                  {canWrite && (
+                    <Button
+                      size="small"
+                      color="secondary"
+                      className="rounded-full"
+                      leadingIcon={RiEditLine}
+                      onClick={() => {
+                        syncEditForm(activeMedicine);
+                        setEditMode((v) => !v);
+                      }}
+                    >
+                      {editMode ? "Cancel" : "Manage"}
+                    </Button>
+                  )}
                 </div>
               </div>
-            )}
+
+              {!editMode ? (
+                activeMedicine.unitPrices.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {activeMedicine.unitPrices.map((up, idx) => {
+                      const active = idx === selectedUnitIdx;
+                      const finalPrice = calcDiscountedPrice(
+                        up.price,
+                        activeMedicine.discountType,
+                        activeMedicine.discountValue
+                      );
+                      return (
+                        <button
+                          key={`${up.unit}-${idx}`}
+                          type="button"
+                          onClick={() => setSelectedUnitIdx(idx)}
+                          className={cx(
+                            "rounded-xl border px-3 py-2 text-left transition-colors",
+                            active
+                              ? "border-accent-500 bg-accent-500/10 text-text-primary"
+                              : "border-separator-border bg-background-primary-default text-text-secondary hover:border-accent-500/40"
+                          )}
+                        >
+                          <div className="text-caption-1-semibold">
+                            {up.unit}
+                          </div>
+                          <div className="flex items-baseline gap-1.5 mt-0.5">
+                            <span className="text-body-semibold text-accent-500">
+                              ৳{finalPrice.toLocaleString()}
+                            </span>
+                            {finalPrice < up.price && (
+                              <span className="text-caption-2-regular text-text-tertiary line-through">
+                                ৳{up.price.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-title-3-semibold text-accent-500">
+                      ৳
+                      {calcDiscountedPrice(
+                        activeMedicine.unitPrice,
+                        activeMedicine.discountType,
+                        activeMedicine.discountValue
+                      ).toLocaleString()}
+                    </span>
+                    <span className="text-caption-1-regular text-text-tertiary">
+                      per {activeMedicine.packSize}
+                    </span>
+                  </div>
+                )
+              ) : (
+                <form
+                  onSubmit={handleSaveInventoryAndPricing}
+                  className="space-y-4 pt-2 border-t border-separator-border/70"
+                >
+                  {/* Inventory Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div className="space-y-1.5">
+                      <Label>Stock Count</Label>
+                      <div className="flex items-center gap-1.5">
+                        <Input
+                          type="number"
+                          value={editStockCount}
+                          onChange={(val) => {
+                            setEditStockCount(val);
+                            setEditInStock(Number(val) > 0);
+                          }}
+                          className="flex-1"
+                        />
+                        <Button
+                          type="button"
+                          size="small"
+                          color="secondary"
+                          onClick={() => {
+                            const next =
+                              (Number(editStockCount) || 0) + 10;
+                            setEditStockCount(String(next));
+                            setEditInStock(next > 0);
+                          }}
+                        >
+                          +10
+                        </Button>
+                        <Button
+                          type="button"
+                          size="small"
+                          color="secondary"
+                          onClick={() => {
+                            const next =
+                              (Number(editStockCount) || 0) + 50;
+                            setEditStockCount(String(next));
+                            setEditInStock(next > 0);
+                          }}
+                        >
+                          +50
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl border border-separator-border px-3 py-2">
+                      <span className="text-caption-1-medium text-text-primary">
+                        Available for Sale
+                      </span>
+                      <Switch
+                        isSelected={editInStock}
+                        onChange={(checked) => setEditInStock(checked)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Pack / Unit Prices */}
+                  <div className="space-y-2">
+                    <Label>Pack &amp; Unit Prices (৳)</Label>
+                    {editUnitPrices.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {editUnitPrices.map((up, idx) => (
+                          <div
+                            key={`${up.unit}-${idx}`}
+                            className="rounded-xl border border-separator-border p-2.5 space-y-1"
+                          >
+                            <span className="text-caption-2-medium text-text-secondary">
+                              {up.unit}
+                            </span>
+                            <Input
+                              type="number"
+                              value={String(up.price)}
+                              onChange={(val) => {
+                                const price = Math.max(0, Number(val) || 0);
+                                setEditUnitPrices((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, price } : item
+                                  )
+                                );
+                                if (idx === 0) {
+                                  setEditUnitPrice(String(price));
+                                }
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <Input
+                        type="number"
+                        value={editUnitPrice}
+                        onChange={(val) => setEditUnitPrice(val)}
+                      />
+                    )}
+                  </div>
+
+                  {/* Offer / Discount */}
+                  <div className="space-y-2">
+                    <Label>Offer / Discount</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <Select
+                        aria-label="Discount type"
+                        selectedKey={editDiscountType}
+                        onSelectionChange={(k) =>
+                          setEditDiscountType(
+                            String(k) === "Fixed" ? "Fixed" : "Percentage"
+                          )
+                        }
+                        size="md"
+                        triggerClassName="rounded-xl h-9 px-3 justify-between"
+                      >
+                        <SelectItem id="Percentage">Percentage (%)</SelectItem>
+                        <SelectItem id="Fixed">Fixed Amount (৳)</SelectItem>
+                      </Select>
+
+                      <Input
+                        type="number"
+                        value={editDiscountValue}
+                        onChange={(val) => setEditDiscountValue(val)}
+                        placeholder="0"
+                      />
+                    </div>
+
+                    {editDiscountType === "Percentage" && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[0, 5, 10, 15, 20].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => setEditDiscountValue(String(pct))}
+                            className={cx(
+                              "rounded-full border px-2.5 py-0.5 text-caption-2-medium transition-colors",
+                              Number(editDiscountValue) === pct
+                                ? "border-accent-500 bg-accent-500 text-white"
+                                : "border-separator-border text-text-secondary hover:text-text-primary"
+                            )}
+                          >
+                            {pct === 0 ? "No offer" : `${pct}% off`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Live Preview */}
+                    {(() => {
+                      const base =
+                        editUnitPrices[0]?.price ??
+                        (Number(editUnitPrice) || 0);
+                      const finalPreview = calcDiscountedPrice(
+                        base,
+                        editDiscountType,
+                        Number(editDiscountValue) || 0
+                      );
+                      return (
+                        <p className="text-caption-1-regular text-text-secondary">
+                          Base price preview:{" "}
+                          <span className="font-semibold text-accent-500">
+                            ৳{finalPreview.toLocaleString()}
+                          </span>
+                          {finalPreview < base && (
+                            <span className="ml-1.5 text-text-tertiary line-through">
+                              ৳{base.toLocaleString()}
+                            </span>
+                          )}
+                        </p>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="small"
+                      color="secondary"
+                      onClick={() => setEditMode(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="small"
+                      color="primary"
+                      leadingIcon={RiSaveLine}
+                      disabled={saving}
+                    >
+                      {saving ? "Saving..." : "Save Changes"}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
 
             {/* Clinical Monograph */}
             <div className="rounded-2xl border border-separator-border bg-background-primary-default p-4 space-y-3">
