@@ -166,8 +166,8 @@ export function AdminSidebar({
         onClick={onNavigate}
         title={collapsed ? item.label : undefined}
         className={cx(
-          "flex items-center justify-between overflow-hidden rounded-2lg p-2 transition-[width,background-color] duration-200",
-          collapsed ? "w-9" : "w-full",
+          "flex items-center justify-between overflow-hidden rounded-full px-3 py-2 transition-[width,background-color] duration-200",
+          collapsed ? "w-9 justify-center px-0" : "w-full",
           isSelected
             ? "bg-accent-500/15 text-accent-500 font-semibold"
             : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
@@ -289,8 +289,8 @@ export function AdminSidebar({
           onClick={onNavigate}
           title={collapsed ? "Settings" : undefined}
           className={cx(
-            "flex items-center gap-2.5 rounded-2lg p-2 transition-colors",
-            collapsed ? "w-9 justify-center" : "w-full",
+            "flex items-center gap-2.5 rounded-full px-3 py-2 transition-colors",
+            collapsed ? "w-9 justify-center px-0" : "w-full",
             pathname === "/settings"
               ? "bg-accent-500/15 text-accent-500 font-semibold"
               : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"

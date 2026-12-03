@@ -139,7 +139,7 @@ h6 {
 
 .slim-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-separator-border) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-accent-400) 45%, transparent) transparent;
 }
 .slim-scrollbar::-webkit-scrollbar {
   width: 4px;
@@ -148,11 +148,11 @@ h6 {
   background: transparent;
 }
 .slim-scrollbar::-webkit-scrollbar-thumb {
-  background-color: var(--color-separator-border);
+  background-color: color-mix(in srgb, var(--color-accent-400) 45%, transparent);
   border-radius: 9999px;
 }
 .slim-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-text-tertiary);
+  background-color: var(--color-accent-400);
 }
 
 /* Theme-aware monochrome BoardUI mark. Both images keep their intrinsic
