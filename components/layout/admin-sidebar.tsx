@@ -169,7 +169,7 @@ export function AdminSidebar({
           "flex items-center justify-between overflow-hidden rounded-2lg p-2 transition-[width,background-color] duration-200",
           collapsed ? "w-9" : "w-full",
           isSelected
-            ? "bg-accent-600 text-white shadow-sm"
+            ? "bg-accent-500/15 text-accent-500 font-semibold"
             : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
         )}
       >
@@ -177,7 +177,7 @@ export function AdminSidebar({
           <Icon
             className={cx(
               "size-5 shrink-0",
-              isSelected ? "text-white" : "text-foreground-icon-secondary"
+              isSelected ? "text-accent-500" : "text-foreground-icon-secondary"
             )}
             aria-hidden
           />
@@ -292,7 +292,7 @@ export function AdminSidebar({
             "flex items-center gap-2.5 rounded-2lg p-2 transition-colors",
             collapsed ? "w-9 justify-center" : "w-full",
             pathname === "/settings"
-              ? "bg-accent-600 text-white"
+              ? "bg-accent-500/15 text-accent-500 font-semibold"
               : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
           )}
         >

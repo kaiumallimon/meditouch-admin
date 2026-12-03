@@ -105,19 +105,19 @@ body {
   font-family: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* MediTouch brand violet accent ramp */
+/* MediTouch soft violet primary/accent ramp */
 @theme inline {
-  --color-accent-50: var(--color-purple-50);
-  --color-accent-100: var(--color-purple-100);
-  --color-accent-200: var(--color-purple-200);
-  --color-accent-300: var(--color-purple-300);
-  --color-accent-400: var(--color-purple-400);
-  --color-accent-500: var(--color-purple-600);
-  --color-accent-600: var(--color-purple-700);
-  --color-accent-700: var(--color-purple-800);
-  --color-accent-800: var(--color-purple-900);
-  --color-accent-900: var(--color-purple-950);
-  --color-accent-950: var(--color-purple-950);
+  --color-accent-50: #f5f3ff;
+  --color-accent-100: #ede9fe;
+  --color-accent-200: #ddd6fe;
+  --color-accent-300: #c4b5fd;
+  --color-accent-400: #a78bfa;
+  --color-accent-500: #8b5cf6;
+  --color-accent-600: #7c3aed;
+  --color-accent-700: #6d28d9;
+  --color-accent-800: #5b21b6;
+  --color-accent-900: #4c1d95;
+  --color-accent-950: #2e1065;
 }
 
 h1,
