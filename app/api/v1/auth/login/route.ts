@@ -12,6 +12,7 @@ const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   panel: z.enum([PANELS.WEB_ADMIN, PANELS.FLUTTER_USER, PANELS.FLUTTER_DOCTOR]),
+  rememberMe: z.boolean().optional().default(true),
 });
 
 export async function POST(req: NextRequest) {
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
       body: {
         email: parsed.email,
         password: parsed.password,
+        rememberMe: parsed.rememberMe,
       },
       headers: req.headers,
       asResponse: true,

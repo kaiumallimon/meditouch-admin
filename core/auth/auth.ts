@@ -3,6 +3,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { bearer } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { createLazyMongoDb } from "@/core/db/mongodb";
+import { sendPasswordResetEmail } from "@/core/mail/mailer";
 import { ROLES } from "@/core/rbac/roles";
 
 export const auth = betterAuth({
@@ -12,6 +13,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
+    resetPasswordTokenExpiresIn: 3600,
+    async sendResetPassword({ user, url }) {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl: url,
+      }).catch(() => {});
+    },
   },
   user: {
     additionalFields: {

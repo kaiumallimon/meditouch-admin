@@ -53,3 +53,57 @@ export async function sendCredentialsEmail(
 
   return { sent: true };
 }
+
+export interface SendPasswordResetEmailInput {
+  to: string;
+  name: string;
+  resetUrl: string;
+}
+
+export async function sendPasswordResetEmail(
+  input: SendPasswordResetEmailInput
+): Promise<{ sent: boolean; reason?: string }> {
+  const host = process.env.SMTP_HOST;
+  const port = Number(process.env.SMTP_PORT || "587");
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const from = process.env.SMTP_FROM || user;
+
+  if (!host || !user || !pass || !from) {
+    return {
+      sent: false,
+      reason: "SMTP is not configured in .env; password reset email skipped.",
+    };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+
+  const subject = "Reset Your MediTouch Password";
+  const html = `
+    <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+      <h2 style="color: #5C05AE; margin-bottom: 8px;">Password Reset Request</h2>
+      <p>Hello ${input.name || "User"},</p>
+      <p>We received a request to reset the password for your MediTouch account.</p>
+      <div style="margin: 24px 0;">
+        <a href="${input.resetUrl}" style="display: inline-block; background: #5C05AE; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 9999px; font-weight: 600;">
+          Reset Password
+        </a>
+      </div>
+      <p style="color: #6b7280; font-size: 13px;">This link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.</p>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from,
+    to: input.to,
+    subject,
+    html,
+  });
+
+  return { sent: true };
+}
