@@ -66,8 +66,9 @@ export async function createPanelAccount(
 
   const temporaryPassword = input.password || generateSecurePassword(10);
 
-  // Create Better Auth user + credential account without affecting caller's session
-  const created = await auth.api.signUpEmail({
+  // Pass `asResponse: true` so Better Auth's `nextCookies()` plugin does NOT
+  // overwrite the calling admin's session cookie via `next/headers`.
+  const signUpRes = await auth.api.signUpEmail({
     body: {
       name: input.name,
       email: input.email.toLowerCase(),
@@ -75,7 +76,24 @@ export async function createPanelAccount(
       phone: input.phone,
       image: input.image,
     },
+    asResponse: true,
   });
+
+  if (!signUpRes.ok) {
+    const errBody = (await signUpRes.json().catch(() => ({}))) as {
+      message?: string;
+    };
+    throw new AppError(
+      signUpRes.status || 500,
+      errBody.message || "Failed to provision authentication account",
+      "ACCOUNT_PROVISION_FAILED"
+    );
+  }
+
+  const created = (await signUpRes.json()) as {
+    token?: string;
+    user?: { id?: string };
+  };
 
   if (!created?.user?.id) {
     throw new AppError(
