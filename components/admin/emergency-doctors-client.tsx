@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiHeartPulseLine } from "@remixicon/react";
 import type { EmergencyDoctorEntity } from "@/modules/emergency-doctors/emergency-doctors.types";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -60,10 +60,6 @@ export function EmergencyDoctorsClient({
       <PageHeader
         title="Emergency Doctors"
         subtitle="Manage on-call emergency doctors across partner hospitals."
-        breadcrumbs={[
-          { label: "Home", href: "/" },
-          { label: "Emergency Doctors" },
-        ]}
         actions={
           <>
             <SearchField
@@ -84,6 +80,13 @@ export function EmergencyDoctorsClient({
             </ButtonLink>
           </>
         }
+      />
+
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Emergency Doctors" },
+        ]}
       />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">

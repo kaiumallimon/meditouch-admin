@@ -7,7 +7,7 @@ import { AnalyticsService } from "@/modules/analytics/analytics.service";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { DashboardStats } from "@/components/admin/dashboard-stats";
 import { RevenueChart } from "@/components/admin/revenue-chart";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +35,9 @@ export default async function AdminHomePage() {
       <PageHeader
         title="Dashboard Overview"
         subtitle="Real-time operations, revenue, and staff metrics across MediTouch."
-        breadcrumbs={[{ label: "Home" }]}
       />
+
+      <Breadcrumbs items={[{ label: "Home" }]} />
 
       {dbError && (
         <div

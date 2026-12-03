@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RiCheckboxCircleLine, RiShoppingBag3Line } from "@remixicon/react";
 import type { OrderEntity, OrderStatus } from "@/modules/orders/orders.types";
 import { Chip } from "@/components/base/badges/chip";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import {
@@ -71,15 +71,6 @@ export function OrdersClient({
             ? "Review awaiting e-pharmacy orders and mark them as delivered."
             : "Completed and delivered pharmacy orders."
         }
-        breadcrumbs={
-          mode === "Pending"
-            ? [{ label: "Home", href: "/" }, { label: "Pending Orders" }]
-            : [
-                { label: "Home", href: "/" },
-                { label: "Pending Orders", href: "/orders" },
-                { label: "Order History" },
-              ]
-        }
         actions={
           <SearchField
             aria-label="Search orders"
@@ -88,6 +79,18 @@ export function OrdersClient({
             onChange={setSearch}
             className="w-full sm:w-72"
           />
+        }
+      />
+
+      <Breadcrumbs
+        items={
+          mode === "Pending"
+            ? [{ label: "Home", href: "/" }, { label: "Pending Orders" }]
+            : [
+                { label: "Home", href: "/" },
+                { label: "Pending Orders", href: "/orders" },
+                { label: "Order History" },
+              ]
         }
       />
 

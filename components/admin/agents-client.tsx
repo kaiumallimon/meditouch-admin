@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiUserFollowLine } from "@remixicon/react";
 import type { AgentEntity } from "@/modules/agents/agents.types";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -53,7 +53,6 @@ export function AgentsClient({ initialItems }: { initialItems: AgentEntity[] }) 
       <PageHeader
         title="Agents"
         subtitle="Manage field agents assisting patients with appointments."
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Agents" }]}
         actions={
           <>
             <SearchField
@@ -75,6 +74,8 @@ export function AgentsClient({ initialItems }: { initialItems: AgentEntity[] }) 
           </>
         }
       />
+
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Agents" }]} />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">

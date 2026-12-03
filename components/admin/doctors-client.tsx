@@ -5,6 +5,7 @@ import {
   RiAddLine,
   RiAwardLine,
   RiCheckboxCircleLine,
+  RiCloseLine,
   RiCoinsFill,
   RiDeleteBinLine,
   RiForbidLine,
@@ -21,10 +22,11 @@ import type {
   PaginatedDoctorsResult,
 } from "@/modules/doctors/doctors.types";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import {
   Dropdown,
@@ -88,10 +90,18 @@ export function DoctorsClient({
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
-  // View switch
+  // View switch & selection
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [bulkSuspending, setBulkSuspending] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { type: "single"; doc: DoctorEntity }
+    | { type: "bulk"; ids: string[] }
+    | null
+  >(null);
+  const [confirmDeleting, setConfirmDeleting] = useState(false);
 
   // Register Modal state
   const [registerOpen, setRegisterOpen] = useState(openRegisterOnMount);
@@ -150,6 +160,7 @@ export function DoctorsClient({
           throw new Error(json.error?.message || "Failed to load doctors");
         }
         setData(json.data);
+        setSelectedIds(new Set());
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Failed to load doctors"
@@ -169,22 +180,109 @@ export function DoctorsClient({
     void fetchDoctors(page, limit, debouncedSearch, specialization, sort);
   }, [page, limit, debouncedSearch, specialization, sort, fetchDoctors]);
 
-  async function handleDelete(id: string) {
-    setDeletingId(id);
+  const visibleIds = data.items.map((d) => d.id);
+  const selectedOnPage = visibleIds.filter((id) => selectedIds.has(id)).length;
+  const allSelected =
+    visibleIds.length > 0 && selectedOnPage === visibleIds.length;
+  const someSelected =
+    selectedOnPage > 0 && selectedOnPage < visibleIds.length;
+
+  function toggleSelectAll() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of visibleIds) next.delete(id);
+      } else {
+        for (const id of visibleIds) next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectOne(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setConfirmDeleting(true);
     try {
-      const res = await fetch(`/api/v1/admin/doctors/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Failed to remove doctor");
-      toast.success("Doctor removed");
-      const nextPage =
-        data.items.length === 1 && page > 1 ? page - 1 : page;
-      setPage(nextPage);
-      void fetchDoctors(nextPage, limit, debouncedSearch, specialization, sort);
+      if (deleteTarget.type === "single") {
+        const id = deleteTarget.doc.id;
+        setDeletingId(id);
+        const res = await fetch(`/api/v1/admin/doctors/${id}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) throw new Error("Failed to remove doctor");
+        toast.success(`${deleteTarget.doc.name} removed`);
+        const nextPage =
+          data.items.length === 1 && page > 1 ? page - 1 : page;
+        setPage(nextPage);
+        setDeleteTarget(null);
+        void fetchDoctors(nextPage, limit, debouncedSearch, specialization, sort);
+      } else {
+        const ids = deleteTarget.ids;
+        const results = await Promise.all(
+          ids.map((id) =>
+            fetch(`/api/v1/admin/doctors/${id}`, { method: "DELETE" })
+          )
+        );
+        const failed = results.filter((r) => !r.ok).length;
+        if (failed === results.length) {
+          throw new Error("Failed to delete selected doctors");
+        }
+        toast.success(
+          failed > 0
+            ? `Deleted ${results.length - failed} doctors (${failed} failed)`
+            : `Deleted ${results.length} ${results.length === 1 ? "doctor" : "doctors"}`
+        );
+        setSelectedIds(new Set());
+        setDeleteTarget(null);
+        const remaining = data.items.length - (results.length - failed);
+        const nextPage = remaining <= 0 && page > 1 ? page - 1 : page;
+        setPage(nextPage);
+        void fetchDoctors(nextPage, limit, debouncedSearch, specialization, sort);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setDeletingId(null);
+      setConfirmDeleting(false);
+    }
+  }
+
+  async function handleBulkSuspend() {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBulkSuspending(true);
+    try {
+      const results = await Promise.all(
+        ids.map((id) =>
+          fetch(`/api/v1/admin/doctors/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "suspended" }),
+          })
+        )
+      );
+      const okCount = results.filter((r) => r.ok).length;
+      if (okCount === 0) {
+        throw new Error("Failed to suspend selected doctors");
+      }
+      toast.success(
+        `Suspended ${okCount} ${okCount === 1 ? "doctor" : "doctors"}`
+      );
+      setSelectedIds(new Set());
+      void fetchDoctors(page, limit, debouncedSearch, specialization, sort);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Bulk suspend failed");
+    } finally {
+      setBulkSuspending(false);
     }
   }
 
@@ -266,7 +364,7 @@ export function DoctorsClient({
           {canWrite && canDelete && <DropdownDivider />}
           {canDelete && (
             <DropdownItem
-              onSelect={() => handleDelete(doc.id)}
+              onSelect={() => setDeleteTarget({ type: "single", doc })}
               className="flex items-center gap-2 text-text-error-primary"
             >
               <RiDeleteBinLine className="size-4 shrink-0" />
@@ -392,8 +490,9 @@ export function DoctorsClient({
       <PageHeader
         title="Doctors"
         subtitle="Manage registered doctors, filter by specialization, and onboard new specialists."
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Doctors" }]}
       />
+
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Doctors" }]} />
 
       {/* 2. Stats Cards */}
       <StatCards variant="footer" stats={statsCards} />
@@ -524,6 +623,14 @@ export function DoctorsClient({
             ) : (
               <Table aria-label="Doctors table" size="md">
                 <TableHeader>
+                  <TableColumn className="w-10">
+                    <Checkbox
+                      aria-label="Select all doctors"
+                      isSelected={allSelected}
+                      isIndeterminate={someSelected}
+                      onChange={toggleSelectAll}
+                    />
+                  </TableColumn>
                   <TableColumn isRowHeader>Doctor</TableColumn>
                   <TableColumn>Specialization</TableColumn>
                   <TableColumn>Status</TableColumn>
@@ -553,6 +660,13 @@ export function DoctorsClient({
                 >
                   {(doc) => (
                     <TableRow key={doc.id}>
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Select ${doc.name}`}
+                          isSelected={selectedIds.has(doc.id)}
+                          onChange={() => toggleSelectOne(doc.id)}
+                        />
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3.5">
                           <Avatar
@@ -646,58 +760,89 @@ export function DoctorsClient({
                 </div>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {data.items.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-separator-border bg-background-tertiary-default p-4"
+              <div className="space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <Checkbox
+                    isSelected={allSelected}
+                    isIndeterminate={someSelected}
+                    onChange={toggleSelectAll}
+                    size="sm"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <Avatar
-                          size="lg"
-                          src={doc.image || undefined}
-                          initials={doc.name.slice(0, 2).toUpperCase()}
-                          className="size-14 text-title-2-semibold ring-1 ring-separator-border"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-body-medium font-semibold text-text-primary">
-                            {doc.name}
-                          </p>
-                          <p className="truncate text-caption-1-regular text-text-tertiary">
-                            {doc.email}
-                          </p>
-                          <p className="text-caption-1-regular text-text-tertiary">
-                            {doc.phone}
-                          </p>
+                    <span className="text-caption-1-medium text-text-secondary">
+                      {allSelected
+                        ? "All selected on this page"
+                        : someSelected
+                          ? `${selectedOnPage} selected on this page`
+                          : "Select all on this page"}
+                    </span>
+                  </Checkbox>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.items.map((doc) => {
+                    const isChecked = selectedIds.has(doc.id);
+                    return (
+                      <div
+                        key={doc.id}
+                        className={`flex flex-col justify-between gap-4 rounded-2xl border bg-background-tertiary-default p-4 transition-colors ${
+                          isChecked
+                            ? "border-accent-500/70 ring-1 ring-accent-500/30"
+                            : "border-separator-border"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Checkbox
+                              aria-label={`Select ${doc.name}`}
+                              isSelected={isChecked}
+                              onChange={() => toggleSelectOne(doc.id)}
+                            />
+                            <Avatar
+                              size="lg"
+                              src={doc.image || undefined}
+                              initials={doc.name.slice(0, 2).toUpperCase()}
+                              className="size-14 text-title-2-semibold ring-1 ring-separator-border"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-body-medium font-semibold text-text-primary">
+                                {doc.name}
+                              </p>
+                              <p className="truncate text-caption-1-regular text-text-tertiary">
+                                {doc.email}
+                              </p>
+                              <p className="text-caption-1-regular text-text-tertiary">
+                                {doc.phone}
+                              </p>
+                            </div>
+                          </div>
+                          {renderActionsMenu(doc)}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Chip color="purple" variant="bold">
+                            {doc.specialization}
+                          </Chip>
+                          <Chip
+                            color={doc.status === "suspended" ? "rose" : "lime"}
+                            variant="bold"
+                          >
+                            {doc.status === "suspended" ? "Suspended" : "Active"}
+                          </Chip>
+                          <Chip color="neutral" variant="caption">
+                            {doc.licenseId}
+                          </Chip>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-separator-border pt-3 text-body-regular">
+                          <span className="text-text-secondary">{doc.district}</span>
+                          <Chip color="neutral" variant="subtle">
+                            ৳{doc.visitingFee.toLocaleString()}
+                          </Chip>
                         </div>
                       </div>
-                      {renderActionsMenu(doc)}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Chip color="purple" variant="bold">
-                        {doc.specialization}
-                      </Chip>
-                      <Chip
-                        color={doc.status === "suspended" ? "rose" : "lime"}
-                        variant="bold"
-                      >
-                        {doc.status === "suspended" ? "Suspended" : "Active"}
-                      </Chip>
-                      <Chip color="neutral" variant="caption">
-                        {doc.licenseId}
-                      </Chip>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-separator-border pt-3 text-body-regular">
-                      <span className="text-text-secondary">{doc.district}</span>
-                      <Chip color="neutral" variant="subtle">
-                        ৳{doc.visitingFee.toLocaleString()}
-                      </Chip>
-                    </div>
-                  </div>
-                ))}
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -955,6 +1100,111 @@ export function DoctorsClient({
           </form>
         </Modal>
       )}
+
+      {/* Floating Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div
+          role="region"
+          aria-label="Bulk selection actions"
+          className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-separator-border bg-background-secondary-default/95 px-4 py-2.5 shadow-xl backdrop-blur-md"
+        >
+          <span className="text-body-medium font-semibold text-text-primary whitespace-nowrap pl-1">
+            {selectedIds.size} selected
+          </span>
+
+          <div className="h-4 w-px bg-separator-border" aria-hidden />
+
+          {canWrite && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="small"
+              leadingIcon={RiForbidLine}
+              disabled={bulkSuspending || confirmDeleting}
+              onClick={handleBulkSuspend}
+              className="rounded-full px-3.5"
+            >
+              {bulkSuspending ? "Suspending..." : "Suspend"}
+            </Button>
+          )}
+
+          {canDelete && (
+            <Button
+              type="button"
+              variant="danger"
+              size="small"
+              leadingIcon={RiDeleteBinLine}
+              disabled={bulkSuspending || confirmDeleting}
+              onClick={() =>
+                setDeleteTarget({ type: "bulk", ids: Array.from(selectedIds) })
+              }
+              className="rounded-full px-3.5"
+            >
+              Delete
+            </Button>
+          )}
+
+          <IconButton
+            icon={RiCloseLine}
+            size="small"
+            aria-label="Clear selection"
+            onClick={() => setSelectedIds(new Set())}
+          />
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal (Single & Bulk) */}
+      <Modal
+        isOpen={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !confirmDeleting) setDeleteTarget(null);
+        }}
+        size="sm"
+        isDismissable={!confirmDeleting}
+      >
+        <ModalHeader
+          title={
+            deleteTarget?.type === "bulk"
+              ? `Delete ${deleteTarget.ids.length} ${deleteTarget.ids.length === 1 ? "Doctor" : "Doctors"}?`
+              : "Delete Doctor?"
+          }
+          className="border-b border-separator-border pb-3"
+        />
+        <ModalBody className="py-4">
+          <p className="text-body-regular text-text-secondary">
+            {deleteTarget?.type === "bulk"
+              ? `Are you sure you want to permanently delete ${deleteTarget.ids.length} selected ${deleteTarget.ids.length === 1 ? "doctor" : "doctors"}? Their accounts and profiles will be removed and cannot be recovered.`
+              : `Are you sure you want to permanently delete ${deleteTarget?.doc.name ?? "this doctor"}? Their account and profile will be removed and cannot be recovered.`}
+          </p>
+        </ModalBody>
+        <ModalFooter className="border-t border-separator-border pt-3">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={confirmDeleting}
+            onClick={() => setDeleteTarget(null)}
+            className="rounded-full px-4"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            disabled={confirmDeleting}
+            onClick={handleConfirmDelete}
+            className="rounded-full px-5"
+          >
+            {confirmDeleting ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner size="sm" />
+                Deleting...
+              </span>
+            ) : (
+              "Confirm Delete"
+            )}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </div>
   );
 }

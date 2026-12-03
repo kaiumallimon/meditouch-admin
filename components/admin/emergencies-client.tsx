@@ -8,7 +8,7 @@ import {
 } from "@remixicon/react";
 import type { EmergencyEntity } from "@/modules/emergencies/emergencies.types";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import {
@@ -77,10 +77,6 @@ export function EmergenciesClient({
       <PageHeader
         title="Emergency Requests"
         subtitle="Monitor incoming emergency requests, inspect locations, and mark resolved cases."
-        breadcrumbs={[
-          { label: "Home", href: "/" },
-          { label: "Emergency Requests" },
-        ]}
         actions={
           <SearchField
             aria-label="Search emergencies"
@@ -90,6 +86,13 @@ export function EmergenciesClient({
             className="w-full sm:w-72"
           />
         }
+      />
+
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Emergency Requests" },
+        ]}
       />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">

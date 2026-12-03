@@ -9,7 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 
 export default function AddAgentPage() {
   const router = useRouter();
@@ -73,7 +73,10 @@ export default function AddAgentPage() {
       <PageHeader
         title="Add an Agent"
         subtitle="Provisions a Better Auth account and creates an agent record in MongoDB."
-        breadcrumbs={[
+      />
+
+      <Breadcrumbs
+        items={[
           { label: "Home", href: "/" },
           { label: "Agents", href: "/agents" },
           { label: "Add Agent" },

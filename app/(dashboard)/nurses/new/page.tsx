@@ -11,7 +11,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 
 interface NurseDegreeForm {
   degree: string;
@@ -101,7 +101,10 @@ export default function AddNursePage() {
       <PageHeader
         title="Add a Nurse"
         subtitle="Register a certified nurse for home care services."
-        breadcrumbs={[
+      />
+
+      <Breadcrumbs
+        items={[
           { label: "Home", href: "/" },
           { label: "Nurses", href: "/nurses" },
           { label: "Add Nurse" },

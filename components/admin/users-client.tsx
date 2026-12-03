@@ -6,7 +6,7 @@ import { ADMIN_ROLE_LABELS } from "@/core/rbac/permissions";
 import { ROLES, type AppRole } from "@/core/rbac/roles";
 import type { PlatformUserEntity } from "@/modules/users/users.types";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { Chip } from "@/components/base/badges/chip";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -78,10 +78,6 @@ export function UsersClient({
       <PageHeader
         title="Platform Users"
         subtitle="View all registered accounts across Admin Web, Flutter Patient, and Flutter Doctor panels."
-        breadcrumbs={[
-          { label: "Home", href: "/" },
-          { label: "Platform Users" },
-        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select
@@ -106,6 +102,13 @@ export function UsersClient({
             />
           </div>
         }
+      />
+
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Platform Users" },
+        ]}
       />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">

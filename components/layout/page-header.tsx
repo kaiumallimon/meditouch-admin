@@ -8,13 +8,63 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
+export interface BreadcrumbsProps {
+  items: BreadcrumbItem[];
+  className?: string;
+}
+
+/**
+ * Page-level breadcrumb trail rendered inside page content.
+ */
+export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
+  if (items.length === 0) return null;
+
+  return (
+    <nav aria-label="Breadcrumb" className={className}>
+      <ol className="flex flex-wrap items-center gap-1 text-body-regular text-text-tertiary">
+        {items.map((crumb, index) => {
+          const isLast = index === items.length - 1;
+          return (
+            <li
+              key={`${crumb.label}-${index}`}
+              className="inline-flex items-center gap-1"
+            >
+              {index > 0 && (
+                <RiArrowRightSLine
+                  className="size-3.5 shrink-0 text-text-tertiary/70"
+                  aria-hidden
+                />
+              )}
+              {crumb.href && !isLast ? (
+                <Link
+                  href={crumb.href}
+                  className="transition-colors hover:text-text-primary"
+                >
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span
+                  aria-current={isLast ? "page" : undefined}
+                  className={
+                    isLast ? "font-medium text-text-secondary" : undefined
+                  }
+                >
+                  {crumb.label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 export interface PageHeaderProps {
   /** Main page headline rendered in Bricolage Grotesk. */
   title: string;
   /** Optional descriptive subtitle below the headline. */
   subtitle?: string;
-  /** Breadcrumb trail rendered below the headline/subtitle. */
-  breadcrumbs: BreadcrumbItem[];
   /** Optional right-aligned action buttons or controls. */
   actions?: ReactNode;
   className?: string;
@@ -22,12 +72,11 @@ export interface PageHeaderProps {
 
 /**
  * Pinned page header with a Bricolage Grotesk title, optional subtitle,
- * breadcrumb trail, optional action slot, and a bottom scroll-fade.
+ * optional action slot, and a bottom scroll-fade matching the sidebar.
  */
 export function PageHeader({
   title,
   subtitle,
-  breadcrumbs,
   actions,
   className,
 }: PageHeaderProps) {
@@ -40,7 +89,7 @@ export function PageHeader({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h1 className="truncate font-[family-name:var(--font-bricolage)] text-title-1-semibold text-text-primary">
+          <h1 className="truncate font-[family-name:var(--font-bricolage)] text-display-4-semibold text-text-primary">
             {title}
           </h1>
 
@@ -48,48 +97,6 @@ export function PageHeader({
             <p className="text-body-2-regular text-text-secondary">
               {subtitle}
             </p>
-          )}
-
-          {breadcrumbs.length > 0 && (
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1 text-body-regular text-text-tertiary">
-                {breadcrumbs.map((crumb, index) => {
-                  const isLast = index === breadcrumbs.length - 1;
-                  return (
-                    <li
-                      key={`${crumb.label}-${index}`}
-                      className="inline-flex items-center gap-1"
-                    >
-                      {index > 0 && (
-                        <RiArrowRightSLine
-                          className="size-3.5 shrink-0 text-text-tertiary/70"
-                          aria-hidden
-                        />
-                      )}
-                      {crumb.href && !isLast ? (
-                        <Link
-                          href={crumb.href}
-                          className="transition-colors hover:text-text-primary"
-                        >
-                          {crumb.label}
-                        </Link>
-                      ) : (
-                        <span
-                          aria-current={isLast ? "page" : undefined}
-                          className={
-                            isLast
-                              ? "font-medium text-text-secondary"
-                              : undefined
-                          }
-                        >
-                          {crumb.label}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
           )}
         </div>
 

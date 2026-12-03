@@ -9,7 +9,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { toast } from "@/components/base/toast/toast";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 
 export default function AddEmergencyDoctorPage() {
   const router = useRouter();
@@ -72,7 +72,10 @@ export default function AddEmergencyDoctorPage() {
       <PageHeader
         title="Add Emergency Doctor"
         subtitle="Register an on-call emergency doctor for rapid dispatch."
-        breadcrumbs={[
+      />
+
+      <Breadcrumbs
+        items={[
           { label: "Home", href: "/" },
           { label: "Emergency Doctors", href: "/emergency-doctors" },
           { label: "Add Emergency Doctor" },

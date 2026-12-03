@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiNurseLine } from "@remixicon/react";
 import type { NurseEntity } from "@/modules/nurses/nurses.types";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -53,7 +53,6 @@ export function NursesClient({ initialItems }: { initialItems: NurseEntity[] }) 
       <PageHeader
         title="Nurses"
         subtitle="Manage registered nurses available for home care."
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Nurses" }]}
         actions={
           <>
             <SearchField
@@ -75,6 +74,8 @@ export function NursesClient({ initialItems }: { initialItems: NurseEntity[] }) 
           </>
         }
       />
+
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Nurses" }]} />
 
       <div className="rounded-3xl border border-separator-border bg-background-secondary-default p-4">
         <div className="mb-3 px-2 text-title-2-semibold text-text-primary">
