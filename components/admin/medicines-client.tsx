@@ -95,7 +95,7 @@ function MedicineImage({
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={cx("object-contain", className)}
+      className={cx("object-cover", className)}
     />
   );
 }
@@ -648,7 +648,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
                 >
                   <div>
                     {/* Product Image */}
-                    <div className="relative mb-3 flex h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-white border border-separator-border/60 p-3">
+                    <div className="relative mb-3 flex h-44 w-full items-center justify-center overflow-hidden rounded-xl border border-transparent bg-transparent">
                       <MedicineImage
                         src={med.image}
                         alt={med.name}
@@ -760,7 +760,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
                   className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-separator-border bg-background-primary-default p-3.5 transition-all hover:border-accent-500/50 hover:shadow-sm cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white border border-separator-border/60 p-1.5">
+                    <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-transparent bg-transparent">
                       <MedicineImage
                         src={med.image}
                         alt={med.name}
@@ -858,7 +858,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
           <div className="space-y-5">
             {/* Hero Summary */}
             <div className="flex flex-col sm:flex-row gap-4 rounded-2xl border border-separator-border bg-background-secondary-default p-4">
-              <div className="flex h-36 w-full sm:w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white border border-separator-border/60 p-2.5">
+              <div className="flex h-36 w-full sm:w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-transparent bg-transparent">
                 <MedicineImage
                   src={activeMedicine.image}
                   alt={activeMedicine.name}
