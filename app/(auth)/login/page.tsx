@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { RiErrorWarningLine, RiLockLine, RiMailLine, RiShieldCheckLine } from "@remixicon/react";
+import { RiErrorWarningLine, RiLockLine, RiMailLine } from "@remixicon/react";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
@@ -171,7 +171,6 @@ export default function AdminLoginPage() {
             variant="primary"
             size="medium"
             disabled={loading}
-            leadingIcon={loading ? undefined : RiShieldCheckLine}
             className="w-full rounded-full h-11 mt-2"
           >
             {loading ? (
