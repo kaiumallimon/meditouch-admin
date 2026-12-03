@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { ThemeInit } from "@/components/application/theme/theme-init";
-import { Toaster } from "@/components/base/toast/toast";
+import { AppToaster } from "@/components/base/toast/toast";
 import "@/styles/globals.css";
 
 const inter = Inter({
@@ -37,7 +37,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeInit />
         {children}
-        <Toaster position="top-right" />
+        <AppToaster />
       </body>
     </html>
   );
