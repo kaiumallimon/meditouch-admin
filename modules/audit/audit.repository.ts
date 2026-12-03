@@ -1,6 +1,8 @@
 import type { Document, Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
 import type {
+  AuditActivityPoint,
+  AuditDistributionItem,
   AuditLogEntity,
   AuditQueryParams,
   AuditSortOption,
@@ -98,19 +100,72 @@ export class AuditRepository {
   async getStats(): Promise<AuditStats> {
     const db = await getDb();
     const col = db.collection(COLLECTION);
-    const [totalEvents, successCount, deniedCount, errorCount] =
-      await Promise.all([
-        col.estimatedDocumentCount(),
-        col.countDocuments({ outcome: "success" }),
-        col.countDocuments({ outcome: "denied" }),
-        col.countDocuments({ outcome: "error" }),
-      ]);
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    const [
+      totalEvents,
+      successCount,
+      deniedCount,
+      errorCount,
+      activityRaw,
+      distributionRaw,
+    ] = await Promise.all([
+      col.estimatedDocumentCount(),
+      col.countDocuments({ outcome: "success" }),
+      col.countDocuments({ outcome: "denied" }),
+      col.countDocuments({ outcome: "error" }),
+      col
+        .aggregate<{ _id: string; count: number }>([
+          { $match: { timestamp: { $gte: sevenDaysAgo } } },
+          {
+            $group: {
+              _id: { $substr: ["$timestamp", 0, 13] }, // YYYY-MM-DDTHH
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { _id: 1 } },
+          { $limit: 48 },
+        ])
+        .toArray(),
+      col
+        .aggregate<{ _id: string; count: number; category: string }>([
+          {
+            $group: {
+              _id: "$action",
+              count: { $sum: 1 },
+              category: { $first: "$category" },
+            },
+          },
+          { $sort: { count: -1 } },
+          { $limit: 12 },
+        ])
+        .toArray(),
+    ]);
+
+    const activityOverTime: AuditActivityPoint[] = activityRaw.map((pt) => {
+      const hourPart = pt._id.slice(11, 13);
+      const datePart = pt._id.slice(5, 10);
+      return {
+        label: `${datePart} ${hourPart}:00`,
+        value: pt.count,
+      };
+    });
+
+    const eventDistribution: AuditDistributionItem[] = distributionRaw.map(
+      (item) => ({
+        name: item._id || "unknown",
+        value: item.count,
+        subtitle: item.category,
+      })
+    );
 
     return {
       totalEvents,
       successCount,
       deniedCount,
       errorCount,
+      activityOverTime,
+      eventDistribution,
     };
   }
 }

@@ -19,6 +19,8 @@ import type {
   PaginatedAuditResult,
 } from "@/modules/audit/audit.types";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
+import { BarListCard } from "@/components/application/charts/bar-list-card";
+import { LineChartCard } from "@/components/application/charts/line-chart-card";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -194,7 +196,26 @@ export function AuditClient({
       {/* 3. Stats Cards */}
       <StatCards variant="footer" stats={statsCards} />
 
-      {/* 4. Unified BoardUI Table/Grid Card */}
+      {/* 4. Activity Over Time & Event Distribution */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <LineChartCard
+          title="Activity Over Time"
+          subtitle="Hourly API & security event volume across the last 7 days"
+          headline={data.stats.totalEvents.toLocaleString()}
+          badge="7 Days"
+          data={data.stats.activityOverTime}
+          className="lg:col-span-7"
+        />
+        <BarListCard
+          title="Event Distribution"
+          subtitle="Most frequent audited actions by category"
+          metricLabel="Events"
+          items={data.stats.eventDistribution}
+          className="lg:col-span-5"
+        />
+      </div>
+
+      {/* 5. Unified BoardUI Table/Grid Card */}
       <div className="w-full rounded-3xl border border-separator-border bg-background-secondary-default p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>

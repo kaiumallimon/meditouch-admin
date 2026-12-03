@@ -49,11 +49,24 @@ export interface AuditQueryParams {
   sort?: AuditSortOption;
 }
 
+export interface AuditActivityPoint {
+  label: string;
+  value: number;
+}
+
+export interface AuditDistributionItem {
+  name: string;
+  value: number;
+  subtitle?: string;
+}
+
 export interface AuditStats {
   totalEvents: number;
   successCount: number;
   deniedCount: number;
   errorCount: number;
+  activityOverTime: AuditActivityPoint[];
+  eventDistribution: AuditDistributionItem[];
 }
 
 export interface PaginatedAuditResult {

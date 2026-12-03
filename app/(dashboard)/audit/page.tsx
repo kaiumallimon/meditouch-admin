@@ -27,6 +27,8 @@ export default async function AuditPage() {
       successCount: 0,
       deniedCount: 0,
       errorCount: 0,
+      activityOverTime: [],
+      eventDistribution: [],
     },
   };
 
