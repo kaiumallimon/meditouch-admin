@@ -237,53 +237,59 @@ export function AdminSidebar({
           shape="pill"
         />
 
-        <div className="slim-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-          {!hasAnyResults ? (
-            <p className="px-2 py-4 text-center text-body-regular text-text-tertiary">
-              No matching pages
-            </p>
-          ) : (
-            <>
-              {filteredOverview.length > 0 && (
-                <div className="flex flex-col gap-1">
-                  <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                    Operations
-                  </span>
-                  {filteredOverview.map(renderNavRow)}
-                </div>
-              )}
-
-              {filteredStaff.length > 0 && (
-                <>
-                  {filteredOverview.length > 0 && <Divider />}
+        <div className="relative min-h-0 flex-1">
+          <div className="slim-scrollbar flex h-full flex-col gap-3 overflow-y-auto pr-1 pb-8">
+            {!hasAnyResults ? (
+              <p className="px-2 py-4 text-center text-body-regular text-text-tertiary">
+                No matching pages
+              </p>
+            ) : (
+              <>
+                {filteredOverview.length > 0 && (
                   <div className="flex flex-col gap-1">
                     <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                      Staff &amp; Onboarding
+                      Operations
                     </span>
-                    {filteredStaff.map(renderNavRow)}
+                    {filteredOverview.map(renderNavRow)}
                   </div>
-                </>
-              )}
+                )}
 
-              {filteredAccess.length > 0 && (
-                <>
-                  {(filteredOverview.length > 0 || filteredStaff.length > 0) && (
-                    <Divider />
-                  )}
-                  <div className="flex flex-col gap-1">
-                    <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-                      Access Control
-                    </span>
-                    {filteredAccess.map(renderNavRow)}
-                  </div>
-                </>
-              )}
-            </>
-          )}
+                {filteredStaff.length > 0 && (
+                  <>
+                    {filteredOverview.length > 0 && <Divider />}
+                    <div className="flex flex-col gap-1">
+                      <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                        Staff &amp; Onboarding
+                      </span>
+                      {filteredStaff.map(renderNavRow)}
+                    </div>
+                  </>
+                )}
+
+                {filteredAccess.length > 0 && (
+                  <>
+                    {(filteredOverview.length > 0 || filteredStaff.length > 0) && (
+                      <Divider />
+                    )}
+                    <div className="flex flex-col gap-1">
+                      <span className="px-2 text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                        Access Control
+                      </span>
+                      {filteredAccess.map(renderNavRow)}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-background-secondary-default via-background-secondary-default/80 to-transparent"
+          />
         </div>
       </div>
 
-      <div className="flex w-full shrink-0 flex-col gap-2.5 pt-3">
+      <div className="relative -mt-2 flex w-full shrink-0 flex-col gap-2.5 pt-2">
         <ThemeToggle appearance="sidebar-segmented" />
 
         {showSettings && (
