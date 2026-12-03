@@ -5,10 +5,14 @@ import {
   RiCheckboxCircleLine,
   RiCloseLine,
   RiDeleteBinLine,
+  RiEditLine,
   RiEyeLine,
+  RiFileCopyLine,
   RiForbidLine,
   RiGroupFill,
   RiGroupLine,
+  RiHistoryLine,
+  RiKey2Line,
   RiLayoutGridLine,
   RiLogoutBoxRLine,
   RiMore2Fill,
@@ -38,6 +42,7 @@ import {
   DropdownPopover,
   DropdownTrigger,
 } from "@/components/base/dropdown/dropdown";
+import { Input } from "@/components/base/input/input";
 import {
   Modal,
   ModalBody,
@@ -61,6 +66,10 @@ import {
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
+import {
+  ActivitySheet,
+  type ActivitySheetTarget,
+} from "@/components/admin/activity-sheet";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 interface UsersClientProps {
@@ -112,6 +121,14 @@ export function UsersClient({
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(
     null
   );
+  const [editUser, setEditUser] = useState<PlatformUserEntity | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [activityTarget, setActivityTarget] =
+    useState<ActivitySheetTarget | null>(null);
+  const [resettingId, setResettingId] = useState<string | null>(null);
 
   const isFirstRender = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -391,9 +408,98 @@ export function UsersClient({
     }
   }
 
+  async function handleCopy(value: string | undefined, label: string) {
+    if (!value) {
+      toast.error(`No ${label.toLowerCase()} available to copy`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Failed to copy ${label.toLowerCase()}`);
+    }
+  }
+
+  function openEditUser(user: PlatformUserEntity) {
+    setEditUser(user);
+    setEditName(user.name);
+    setEditEmail(user.email);
+    setEditPhone(user.phone ?? "");
+  }
+
+  async function handleSaveEditUser(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editUser) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/v1/admin/users/${editUser.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          email: editEmail.trim(),
+          phone: editPhone.trim() || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: PlatformUserEntity;
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || "Failed to update user");
+      }
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === editUser.id ? json.data! : item
+        ),
+      }));
+      if (detailUser?.id === editUser.id) {
+        setDetailUser(json.data);
+      }
+      toast.success("User account updated");
+      setEditUser(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleSendPasswordReset(user: PlatformUserEntity) {
+    setResettingId(user.id);
+    try {
+      const res = await fetch(`/api/v1/admin/users/${user.id}/password-reset`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: { emailMasked?: string };
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || "Failed to send password reset");
+      }
+      toast.success(
+        `Password reset email sent to ${json.data?.emailMasked || user.email}`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to send password reset"
+      );
+    } finally {
+      setResettingId(null);
+    }
+  }
+
   function renderActionsMenu(user: PlatformUserEntity) {
     const isSelf = user.id === currentUserId;
-    const isBusy = deletingId === user.id || togglingId === user.id;
+    const isBusy =
+      deletingId === user.id ||
+      togglingId === user.id ||
+      resettingId === user.id;
 
     return (
       <Dropdown>
@@ -408,15 +514,65 @@ export function UsersClient({
           aria-label="Account actions"
           placement="bottom end"
           variant="compact"
-          className="w-52"
+          className="w-56"
         >
           <DropdownItem
             onSelect={() => void openAccountDetails(user)}
             className="flex items-center gap-2"
           >
             <RiEyeLine className="size-4 shrink-0" />
-            <span>View account details</span>
+            <span>View Details</span>
           </DropdownItem>
+          {canDelete && (
+            <DropdownItem
+              onSelect={() => openEditUser(user)}
+              className="flex items-center gap-2"
+            >
+              <RiEditLine className="size-4 shrink-0" />
+              <span>Edit User</span>
+            </DropdownItem>
+          )}
+          <DropdownDivider />
+          <DropdownItem
+            onSelect={() => void handleCopy(user.email, "Email")}
+            className="flex items-center gap-2"
+          >
+            <RiFileCopyLine className="size-4 shrink-0" />
+            <span>Copy Email</span>
+          </DropdownItem>
+          <DropdownItem
+            onSelect={() => void handleCopy(user.phone, "Phone")}
+            className="flex items-center gap-2"
+          >
+            <RiFileCopyLine className="size-4 shrink-0" />
+            <span>Copy Phone</span>
+          </DropdownItem>
+          <DropdownDivider />
+          <DropdownItem
+            onSelect={() =>
+              setActivityTarget({
+                name: user.name,
+                queryId: user.id,
+                subtitle: `${user.role} • ${user.email}`,
+              })
+            }
+            className="flex items-center gap-2"
+          >
+            <RiHistoryLine className="size-4 shrink-0" />
+            <span>View Activity</span>
+          </DropdownItem>
+          {canDelete && (
+            <>
+              <DropdownDivider />
+              <DropdownItem
+                onSelect={() => void handleSendPasswordReset(user)}
+                className="flex items-center gap-2"
+              >
+                <RiKey2Line className="size-4 shrink-0" />
+                <span>Send Password Reset</span>
+              </DropdownItem>
+            </>
+          )}
           {canDelete && !isSelf && (
             <>
               <DropdownDivider />
@@ -427,12 +583,12 @@ export function UsersClient({
                 {user.suspended ? (
                   <>
                     <RiCheckboxCircleLine className="size-4 text-status-lime-text shrink-0" />
-                    <span>Activate account</span>
+                    <span>Activate Account</span>
                   </>
                 ) : (
                   <>
                     <RiForbidLine className="size-4 text-status-orange-text shrink-0" />
-                    <span>Suspend account</span>
+                    <span>Suspend Account</span>
                   </>
                 )}
               </DropdownItem>
@@ -441,7 +597,7 @@ export function UsersClient({
                 className="flex items-center gap-2 text-text-error-primary"
               >
                 <RiDeleteBinLine className="size-4 shrink-0" />
-                <span>Delete account</span>
+                <span>Delete Account</span>
               </DropdownItem>
             </>
           )}
@@ -1162,6 +1318,77 @@ export function UsersClient({
           </div>
         )}
       </DetailSheet>
+
+      {/* Edit User Modal */}
+      <Modal
+        isOpen={editUser !== null}
+        onOpenChange={(open) => {
+          if (!open && !savingEdit) setEditUser(null);
+        }}
+        size="sm"
+        isDismissable={!savingEdit}
+      >
+        <form onSubmit={handleSaveEditUser}>
+          <ModalHeader
+            title="Edit User"
+            className="border-b border-separator-border pb-3"
+          />
+          <ModalBody className="space-y-4 py-4">
+            <Input
+              label="Full Name"
+              value={editName}
+              onChange={setEditName}
+              placeholder="Full Name"
+              isRequired
+            />
+            <Input
+              label="Email Address"
+              type="email"
+              value={editEmail}
+              onChange={setEditEmail}
+              placeholder="user@example.com"
+              isRequired
+            />
+            <Input
+              label="Phone Number"
+              value={editPhone}
+              onChange={setEditPhone}
+              placeholder="+8801..."
+            />
+          </ModalBody>
+          <ModalFooter className="border-t border-separator-border pt-3">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={savingEdit}
+              onClick={() => setEditUser(null)}
+              className="rounded-full px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={savingEdit}
+              className="rounded-full px-5"
+            >
+              {savingEdit ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size="sm" />
+                  Saving...
+                </span>
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </ModalFooter>
+        </form>
+      </Modal>
+
+      <ActivitySheet
+        target={activityTarget}
+        onClose={() => setActivityTarget(null)}
+      />
     </div>
   );
 }

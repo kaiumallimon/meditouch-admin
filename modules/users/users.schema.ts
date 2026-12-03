@@ -23,5 +23,17 @@ export const updateAdminRoleSchema = z.object({
   adminRole: adminRoleEnum,
 });
 
+export const editUserIdentitySchema = z
+  .object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").optional(),
+    email: z.string().trim().email("Invalid email address").optional(),
+    phone: z.string().trim().max(24).optional(),
+  })
+  .refine(
+    (v) => v.name !== undefined || v.email !== undefined || v.phone !== undefined,
+    { message: "Provide at least name, email, or phone to update" }
+  );
+
 export type CreateAdminInput = z.infer<typeof createAdminSchema>;
 export type UpdateAdminRoleInput = z.infer<typeof updateAdminRoleSchema>;
+export type EditUserIdentityInput = z.infer<typeof editUserIdentitySchema>;

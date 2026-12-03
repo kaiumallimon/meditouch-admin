@@ -21,16 +21,36 @@ export const PATCH = withAudit<{ params: Promise<{ id: string }> }>(
         ADMIN_PERMISSIONS.USERS_DELETE
       );
       const { id } = await context.params;
-      const body = (await req.json()) as { suspended?: unknown };
-      if (typeof body.suspended !== "boolean") {
-        throw new AppError(400, "Invalid suspended flag", "VALIDATION_ERROR");
+      const body = (await req.json()) as {
+        suspended?: unknown;
+        name?: unknown;
+        email?: unknown;
+        phone?: unknown;
+      };
+
+      if (typeof body.suspended === "boolean") {
+        const updated = await service.setUserSuspended(
+          id,
+          actor.userId,
+          body.suspended
+        );
+        return ok(updated);
       }
-      const updated = await service.setUserSuspended(
-        id,
-        actor.userId,
-        body.suspended
-      );
-      return ok(updated);
+
+      if (
+        typeof body.name === "string" ||
+        typeof body.email === "string" ||
+        typeof body.phone === "string"
+      ) {
+        const updated = await service.updateUserIdentity(id, {
+          name: typeof body.name === "string" ? body.name : undefined,
+          email: typeof body.email === "string" ? body.email : undefined,
+          phone: typeof body.phone === "string" ? body.phone : undefined,
+        });
+        return ok(updated);
+      }
+
+      throw new AppError(400, "Invalid update payload", "VALIDATION_ERROR");
     } catch (error) {
       return fail(error);
     }

@@ -12,6 +12,8 @@ import {
   RiEyeLine,
   RiFileCopyLine,
   RiForbidLine,
+  RiHistoryLine,
+  RiKey2Line,
   RiLayoutGridLine,
   RiMapPin2Line,
   RiMore2Fill,
@@ -63,6 +65,10 @@ import {
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  ActivitySheet,
+  type ActivitySheetTarget,
+} from "@/components/admin/activity-sheet";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 interface DegreeForm {
@@ -115,6 +121,9 @@ export function DoctorsClient({
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [activityTarget, setActivityTarget] =
+    useState<ActivitySheetTarget | null>(null);
+  const [resettingId, setResettingId] = useState<string | null>(null);
 
   // Register Modal state
   const [registerOpen, setRegisterOpen] = useState(openRegisterOnMount);
@@ -395,9 +404,38 @@ export function DoctorsClient({
     }
   }
 
+  async function handleSendPasswordReset(doc: DoctorEntity) {
+    setResettingId(doc.id);
+    try {
+      const res = await fetch(`/api/v1/admin/doctors/${doc.id}/password-reset`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: { emailMasked?: string };
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || "Failed to send password reset");
+      }
+      toast.success(
+        `Password reset email sent to ${json.data?.emailMasked || doc.email}`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to send password reset"
+      );
+    } finally {
+      setResettingId(null);
+    }
+  }
+
   function renderActionsMenu(doc: DoctorEntity) {
     const isSuspended = doc.status === "suspended";
-    const isBusy = deletingId === doc.id || togglingId === doc.id;
+    const isBusy =
+      deletingId === doc.id ||
+      togglingId === doc.id ||
+      resettingId === doc.id;
 
     return (
       <Dropdown>
@@ -412,14 +450,14 @@ export function DoctorsClient({
           aria-label="Doctor actions"
           placement="bottom end"
           variant="compact"
-          className="w-52"
+          className="w-56"
         >
           <DropdownItem
             onSelect={() => setDetailDoc(doc)}
             className="flex items-center gap-2"
           >
             <RiEyeLine className="size-4 shrink-0" />
-            <span>View details</span>
+            <span>View Details</span>
           </DropdownItem>
           {canWrite && (
             <DropdownItem
@@ -427,23 +465,47 @@ export function DoctorsClient({
               className="flex items-center gap-2"
             >
               <RiEditLine className="size-4 shrink-0" />
-              <span>Edit doctor</span>
+              <span>Edit Doctor</span>
             </DropdownItem>
           )}
+          <DropdownDivider />
           <DropdownItem
             onSelect={() => handleCopy(doc.email, "Email")}
             className="flex items-center gap-2"
           >
             <RiFileCopyLine className="size-4 shrink-0" />
-            <span>Copy email</span>
+            <span>Copy Email</span>
           </DropdownItem>
           <DropdownItem
             onSelect={() => handleCopy(doc.licenseId, "License ID")}
             className="flex items-center gap-2"
           >
             <RiFileCopyLine className="size-4 shrink-0" />
-            <span>Copy license ID</span>
+            <span>Copy License ID</span>
           </DropdownItem>
+          <DropdownDivider />
+          <DropdownItem
+            onSelect={() =>
+              setActivityTarget({
+                name: doc.name,
+                queryId: doc.userId || doc.id,
+                subtitle: doc.specialization,
+              })
+            }
+            className="flex items-center gap-2"
+          >
+            <RiHistoryLine className="size-4 shrink-0" />
+            <span>View Activity</span>
+          </DropdownItem>
+          {canWrite && (
+            <DropdownItem
+              onSelect={() => void handleSendPasswordReset(doc)}
+              className="flex items-center gap-2"
+            >
+              <RiKey2Line className="size-4 shrink-0" />
+              <span>Send Password Reset</span>
+            </DropdownItem>
+          )}
           {(canWrite || canDelete) && <DropdownDivider />}
           {canWrite && (
             <DropdownItem
@@ -453,12 +515,12 @@ export function DoctorsClient({
               {isSuspended ? (
                 <>
                   <RiCheckboxCircleLine className="size-4 text-status-lime-text shrink-0" />
-                  <span>Activate account</span>
+                  <span>Activate Account</span>
                 </>
               ) : (
                 <>
                   <RiForbidLine className="size-4 text-status-orange-text shrink-0" />
-                  <span>Suspend account</span>
+                  <span>Suspend Account</span>
                 </>
               )}
             </DropdownItem>
@@ -469,7 +531,7 @@ export function DoctorsClient({
               className="flex items-center gap-2 text-text-error-primary"
             >
               <RiDeleteBinLine className="size-4 shrink-0" />
-              <span>Delete doctor</span>
+              <span>Delete Account</span>
             </DropdownItem>
           )}
         </DropdownPopover>
@@ -1526,6 +1588,11 @@ export function DoctorsClient({
           </ModalFooter>
         </form>
       </Modal>
+
+      <ActivitySheet
+        target={activityTarget}
+        onClose={() => setActivityTarget(null)}
+      />
     </div>
   );
 }

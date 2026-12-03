@@ -4,8 +4,10 @@ import { ADMIN_ROLES, ROLES, type AppRole } from "@/core/rbac/roles";
 import { UsersRepository } from "./users.repository";
 import {
   createAdminSchema,
+  editUserIdentitySchema,
   updateAdminRoleSchema,
   type CreateAdminInput,
+  type EditUserIdentityInput,
   type UpdateAdminRoleInput,
 } from "./users.schema";
 import type {
@@ -58,6 +60,18 @@ export class UsersService {
     }
 
     const updated = await this.repo.setSuspended(targetId, suspended);
+    if (!updated) {
+      throw new AppError(404, "Account not found", "NOT_FOUND");
+    }
+    return updated;
+  }
+
+  async updateUserIdentity(
+    targetId: string,
+    input: EditUserIdentityInput
+  ): Promise<PlatformUserEntity> {
+    const parsed = editUserIdentitySchema.parse(input);
+    const updated = await this.repo.updateIdentity(targetId, parsed);
     if (!updated) {
       throw new AppError(404, "Account not found", "NOT_FOUND");
     }

@@ -1,7 +1,9 @@
 import { ObjectId, type Document, type Sort } from "mongodb";
 import { getDb } from "@/core/db/mongodb";
+import { AppError } from "@/core/http/response";
 import { resolveAdminRole } from "@/core/rbac/permissions";
 import { ROLES, type AdminRole, type AppRole } from "@/core/rbac/roles";
+import type { EditUserIdentityInput } from "./users.schema";
 import type {
   PlatformUserEntity,
   UserQueryParams,
@@ -168,6 +170,64 @@ export class UsersRepository {
       await db.collection("session").deleteMany({ userId: mapped.id });
     }
 
+    return mapped;
+  }
+
+  async updateIdentity(
+    id: string,
+    data: EditUserIdentityInput
+  ): Promise<PlatformUserEntity | null> {
+    const db = await getDb();
+    const existing = await this.findById(id);
+    if (!existing) return null;
+
+    const nextEmail = data.email ? data.email.toLowerCase() : undefined;
+    if (nextEmail && nextEmail !== existing.email.toLowerCase()) {
+      const conflict = await db.collection(COLLECTION).findOne({
+        email: nextEmail,
+        id: { $ne: existing.id },
+      });
+      if (conflict) {
+        throw new AppError(
+          409,
+          "Another account already uses this email address.",
+          "EMAIL_TAKEN"
+        );
+      }
+    }
+
+    const userUpdate: Record<string, unknown> = { updatedAt: new Date() };
+    const doctorUpdate: Record<string, unknown> = {
+      updatedAt: new Date().toISOString(),
+    };
+    if (data.name !== undefined) {
+      userUpdate.name = data.name;
+      doctorUpdate.name = data.name;
+    }
+    if (nextEmail !== undefined) {
+      userUpdate.email = nextEmail;
+      doctorUpdate.email = nextEmail;
+    }
+    if (data.phone !== undefined) {
+      userUpdate.phone = data.phone;
+      doctorUpdate.phone = data.phone;
+    }
+
+    const res = await db
+      .collection(COLLECTION)
+      .findOneAndUpdate(
+        buildIdFilter(id),
+        { $set: userUpdate },
+        { returnDocument: "after" }
+      );
+    if (!res) return null;
+
+    const mapped = mapUser(res);
+    if (mapped.role === ROLES.DOCTOR) {
+      await db
+        .collection("doctors")
+        .updateMany({ userId: mapped.id }, { $set: doctorUpdate });
+    }
     return mapped;
   }
 
