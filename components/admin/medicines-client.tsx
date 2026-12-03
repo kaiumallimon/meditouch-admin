@@ -21,12 +21,12 @@ import {
 import { Accordion, AccordionItem } from "@/components/base/accordion/accordion";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
-import { IconButton } from "@/components/base/buttons/icon-button";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { DetailSheet } from "@/components/base/sheet/detail-sheet";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import { toast } from "@/components/base/toast/toast";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import type {
@@ -424,20 +424,19 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
 
       {/* Storefront Controls + Product Grid */}
       <div className="w-full rounded-3xl border border-separator-border bg-background-secondary-default p-4 sm:p-5 flex flex-col gap-4 shadow-xs">
-        {/* Top Search & Primary Actions */}
+        {/* Card Top Toolbar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex-1 max-w-xl">
-            <SearchField
-              aria-label="Search medicines"
-              placeholder="Search brand, generic name, strength, or manufacturer..."
-              value={searchInput}
-              onChange={setSearchInput}
-              size="small"
-              shape="pill"
-            />
+          <div>
+            <p className="text-caption-1-regular text-text-tertiary">
+              Total Results
+            </p>
+            <p className="text-body-medium font-semibold text-text-primary">
+              {data.total.toLocaleString()}{" "}
+              {data.total === 1 ? "medicine" : "medicines"}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
             <Select
               aria-label="Sort medicines"
               selectedKey={sort}
@@ -456,37 +455,39 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
               <SelectItem id="discount_desc">Highest Discount</SelectItem>
             </Select>
 
-            <Select
-              aria-label="Items per page"
-              selectedKey={String(limit)}
-              onSelectionChange={(k) => {
-                setLimit(Number(k) || 12);
-                setPage(1);
-              }}
-              size="md"
-              triggerClassName="rounded-full h-9 px-3.5 min-w-[115px] justify-between"
-            >
-              <SelectItem id="12">12 / page</SelectItem>
-              <SelectItem id="24">24 / page</SelectItem>
-              <SelectItem id="36">36 / page</SelectItem>
-            </Select>
+            <SearchField
+              aria-label="Search medicines"
+              placeholder="Search brand, generic, strength..."
+              value={searchInput}
+              onChange={setSearchInput}
+              size="medium"
+              isLoading={loading}
+              className="w-full sm:w-64"
+            />
 
-            <div className="flex items-center rounded-full border border-separator-border bg-background-primary-default p-0.5">
-              <IconButton
-                aria-label="Grid view"
-                size="small"
-                color={viewMode === "grid" ? "primary" : "tertiary"}
+            <PillTabList
+              aria-label="View mode"
+              className="rounded-full border border-separator-border bg-background-tertiary-default p-1"
+            >
+              <PillTab
+                variant="blue"
                 icon={RiLayoutGridLine}
-                onClick={() => setViewMode("grid")}
-              />
-              <IconButton
-                aria-label="List view"
-                size="small"
-                color={viewMode === "list" ? "primary" : "tertiary"}
+                isSelected={viewMode === "grid"}
+                onSelect={() => setViewMode("grid")}
+                className="px-2.5"
+              >
+                <span className="sr-only">Grid view</span>
+              </PillTab>
+              <PillTab
+                variant="blue"
                 icon={RiListCheck2}
-                onClick={() => setViewMode("list")}
-              />
-            </div>
+                isSelected={viewMode === "list"}
+                onSelect={() => setViewMode("list")}
+                className="px-2.5"
+              >
+                <span className="sr-only">List view</span>
+              </PillTab>
+            </PillTabList>
           </div>
         </div>
 
@@ -598,18 +599,6 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
               Reset
             </Button>
           )}
-
-          <div className="ml-auto text-caption-1-regular text-text-tertiary">
-            Showing{" "}
-            <span className="font-semibold text-text-primary">
-              {startIndex}–{endIndex}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-text-primary">
-              {data.total.toLocaleString()}
-            </span>{" "}
-            medicines
-          </div>
         </div>
 
         {/* Loading Skeleton */}
@@ -863,19 +852,50 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
           </div>
         )}
 
-        {/* Server-side Pagination */}
-        <div className="pt-3 border-t border-separator-border flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-caption-1-regular text-text-tertiary">
-            Page {data.page} of {data.totalPages.toLocaleString()}
-          </p>
-          <Pagination
-            page={data.page}
-            totalPages={data.totalPages}
-            onChange={(nextPage) => {
-              setPage(nextPage);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
+        {/* Pagination & Per-page Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-separator-border pt-4">
+          <div className="flex items-center gap-3">
+            <span className="text-caption-1-regular text-text-secondary">
+              Showing{" "}
+              <span className="font-medium text-text-primary">
+                {startIndex.toLocaleString()}
+              </span>{" "}
+              to{" "}
+              <span className="font-medium text-text-primary">
+                {endIndex.toLocaleString()}
+              </span>{" "}
+              of{" "}
+              <span className="font-medium text-text-primary">
+                {data.total.toLocaleString()}
+              </span>
+            </span>
+
+            <Select
+              aria-label="Items per page"
+              selectedKey={String(limit)}
+              onSelectionChange={(k) => {
+                setLimit(Number(k) || 12);
+                setPage(1);
+              }}
+              size="sm"
+              triggerClassName="rounded-full px-3 min-w-[95px] justify-between"
+            >
+              <SelectItem id="12">12 / page</SelectItem>
+              <SelectItem id="24">24 / page</SelectItem>
+              <SelectItem id="36">36 / page</SelectItem>
+            </Select>
+          </div>
+
+          <div className="w-full sm:w-auto">
+            <Pagination
+              page={data.page}
+              totalPages={data.totalPages}
+              onChange={(nextPage) => {
+                setPage(nextPage);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          </div>
         </div>
       </div>
 
