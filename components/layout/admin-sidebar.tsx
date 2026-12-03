@@ -237,8 +237,8 @@ export function AdminSidebar({
           shape="pill"
         />
 
-        <div className="relative min-h-0 flex-1 -mt-2">
-          <div className="slim-scrollbar flex h-full flex-col gap-3 overflow-y-auto pr-1 pt-4 pb-8">
+        <div className="relative min-h-0 flex-1">
+          <div className="slim-scrollbar flex h-full flex-col gap-3 overflow-y-auto pr-1 pt-8 pb-10">
             {!hasAnyResults ? (
               <p className="px-2 py-4 text-center text-body-regular text-text-tertiary">
                 No matching pages
@@ -293,7 +293,7 @@ export function AdminSidebar({
         </div>
       </div>
 
-      <div className="relative -mt-2 flex w-full shrink-0 flex-col gap-2.5 pt-2">
+      <div className="relative flex w-full shrink-0 flex-col gap-2.5 pt-2">
         <ThemeToggle appearance="sidebar-segmented" />
 
         {showSettings && (
