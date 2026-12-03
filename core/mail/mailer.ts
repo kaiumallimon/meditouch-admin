@@ -230,3 +230,100 @@ export async function sendPasswordResetEmail(
 
   return { sent: true };
 }
+
+async function sendRenderedEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  skipReason: string;
+}): Promise<{ sent: boolean; reason?: string }> {
+  const cfg = getSmtpConfig();
+  if (!cfg) {
+    return { sent: false, reason: params.skipReason };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.port === 465,
+    auth: { user: cfg.user, pass: cfg.pass },
+  });
+
+  await transporter.sendMail({
+    from: cfg.from,
+    to: params.to,
+    subject: params.subject,
+    html: params.html,
+    attachments: getBrandLogoAttachments(),
+  });
+
+  return { sent: true };
+}
+
+export async function sendDoctorApplicationReceivedEmail(input: {
+  to: string;
+  name: string;
+  licenseId: string;
+}): Promise<{ sent: boolean; reason?: string }> {
+  const html = renderMediTouchEmailLayout({
+    eyebrow: "Doctor Verification",
+    title: "Application Received",
+    greetingName: input.name || "Doctor",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#374151;">
+        Thank you for applying to join <strong>MediTouch</strong>. Our medical credentialing team has received your registration and KYC documents for review.
+      </p>
+      <div style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:14px;padding:16px 18px;margin:16px 0;">
+        <p style="margin:4px 0;font-size:13px;color:#374151;">
+          <strong style="color:#111827;">Applicant Email:</strong> ${escapeHtml(input.to)}
+        </p>
+        <p style="margin:6px 0 0 0;font-size:13px;color:#374151;">
+          <strong style="color:#111827;">Medical License ID:</strong> ${escapeHtml(input.licenseId)}
+        </p>
+      </div>
+    `,
+    footerNote:
+      "You will receive your login credentials by email once an administrator approves your application.",
+  });
+
+  return sendRenderedEmail({
+    to: input.to,
+    subject: "MediTouch Doctor Application Received",
+    html,
+    skipReason: "SMTP is not configured in .env; acknowledgment email skipped.",
+  });
+}
+
+export async function sendDoctorApplicationDeclinedEmail(input: {
+  to: string;
+  name: string;
+  reason: string;
+}): Promise<{ sent: boolean; reason?: string }> {
+  const html = renderMediTouchEmailLayout({
+    eyebrow: "Doctor Verification",
+    title: "Application Update",
+    greetingName: input.name || "Doctor",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#374151;">
+        Thank you for your interest in joining <strong>MediTouch</strong>. After reviewing your submitted credentials, we are unable to approve your application at this time.
+      </p>
+      <div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:16px 18px;margin:16px 0;">
+        <p style="margin:0 0 4px 0;font-size:12px;font-weight:600;color:#991b1b;text-transform:uppercase;letter-spacing:0.04em;">
+          Reviewer Feedback
+        </p>
+        <p style="margin:0;font-size:13px;line-height:1.5;color:#7f1d1d;">
+          ${escapeHtml(input.reason)}
+        </p>
+      </div>
+    `,
+    footerNote:
+      "You may submit a new application with updated documentation whenever ready.",
+  });
+
+  return sendRenderedEmail({
+    to: input.to,
+    subject: "Update on Your MediTouch Doctor Application",
+    html,
+    skipReason: "SMTP is not configured in .env; decline notification email skipped.",
+  });
+}

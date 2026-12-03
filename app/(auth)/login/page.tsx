@@ -134,6 +134,15 @@ export default function AdminLoginPage() {
             "Sign In to Admin"
           )}
         </Button>
+
+        <div className="pt-2 text-center border-t border-separator-border">
+          <Link
+            href="/doctor-register"
+            className="text-caption-1-medium text-accent-500 hover:underline"
+          >
+            Are you a doctor? Apply to join MediTouch &rarr;
+          </Link>
+        </div>
       </form>
     </AuthShell>
   );

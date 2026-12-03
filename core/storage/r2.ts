@@ -25,21 +25,44 @@ export interface UploadResult {
   url: string;
 }
 
-const ALLOWED_MIME_TYPES = new Set([
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
 ]);
 
+const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
+  ...ALLOWED_IMAGE_MIME_TYPES,
+  "application/pdf",
+]);
+
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export type R2Folder =
+  | "doctors"
+  | "doctor-applications"
+  | "emergency-doctors"
+  | "nurses"
+  | "agents"
+  | "users"
+  | "misc";
 
 export async function uploadToR2(
   file: File,
-  folder: "doctors" | "emergency-doctors" | "nurses" | "agents" | "users" | "misc"
+  folder: R2Folder,
+  options?: { allowPdf?: boolean }
 ): Promise<UploadResult> {
-  if (!ALLOWED_MIME_TYPES.has(file.type)) {
-    throw new Error("Unsupported image type. Allowed: JPEG, PNG, WEBP, GIF.");
+  const allowed = options?.allowPdf
+    ? ALLOWED_DOCUMENT_MIME_TYPES
+    : ALLOWED_IMAGE_MIME_TYPES;
+
+  if (!allowed.has(file.type)) {
+    throw new Error(
+      options?.allowPdf
+        ? "Unsupported file type. Allowed: JPEG, PNG, WEBP, GIF, PDF."
+        : "Unsupported image type. Allowed: JPEG, PNG, WEBP, GIF."
+    );
   }
 
   if (file.size > MAX_FILE_SIZE_BYTES) {

@@ -15,6 +15,7 @@ import {
   RiLogoutBoxRLine,
   RiNurseLine,
   RiSettings4Line,
+  RiShieldCheckLine,
   RiShieldUserLine,
   RiStethoscopeLine,
   RiTimeLine,
@@ -108,7 +109,14 @@ export function AdminSidebar({
 
   const staffItems: NavItemConfig[] = [
     ...(can(ADMIN_PERMISSIONS.DOCTORS_READ)
-      ? [{ label: "Doctors", href: "/doctors", icon: RiStethoscopeLine }]
+      ? [
+          { label: "Doctors", href: "/doctors", icon: RiStethoscopeLine },
+          {
+            label: "Doctor Requests",
+            href: "/doctors/requests",
+            icon: RiShieldCheckLine,
+          },
+        ]
       : []),
     ...(can(ADMIN_PERMISSIONS.EMERGENCY_DOCTORS_WRITE)
       ? [
