@@ -897,7 +897,7 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
             ? `${activeMedicine.genericName} • ${activeMedicine.manufacturer}`
             : undefined
         }
-        className="md:w-[640px] md:max-w-[92vw] !bg-white"
+        className="light-surface md:w-[640px] md:max-w-[92vw] !bg-white"
         headerClassName="!bg-white"
       >
         {activeMedicine && (
