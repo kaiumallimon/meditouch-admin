@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withAudit } from "@/core/audit/with-audit";
 import { auth } from "@/core/auth/auth";
 import { AppError, fail } from "@/core/http/response";
 import { PANELS, ROLES } from "@/core/rbac/roles";
@@ -13,8 +14,10 @@ const registerSchema = z.object({
   panel: z.literal(PANELS.FLUTTER_USER).default(PANELS.FLUTTER_USER),
 });
 
-export async function POST(req: NextRequest) {
-  try {
+export const POST = withAudit(
+  { category: "auth", action: "auth.register", resourceType: "user" },
+  async (req: NextRequest) => {
+    try {
     const body = await req.json();
     const parsed = registerSchema.parse(body);
 
@@ -73,4 +76,5 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     return fail(error);
   }
-}
+  }
+);

@@ -1,0 +1,47 @@
+import { NextRequest } from "next/server";
+import { withAudit } from "@/core/audit/with-audit";
+import { fail, ok } from "@/core/http/response";
+import { requireAdminPermission } from "@/core/rbac/guard";
+import { ADMIN_PERMISSIONS } from "@/core/rbac/permissions";
+import { AuditService } from "@/modules/audit/audit.service";
+import type { AuditCategory, AuditOutcome } from "@/modules/audit/audit.types";
+
+const service = new AuditService();
+
+const VALID_CATEGORIES = new Set<AuditCategory>([
+  "auth",
+  "admin",
+  "doctor",
+  "user",
+  "operations",
+  "security",
+]);
+
+const VALID_OUTCOMES = new Set<AuditOutcome>(["success", "denied", "error"]);
+
+export const GET = withAudit(
+  { category: "security", action: "audit.list", resourceType: "audit_log" },
+  async (req: NextRequest) => {
+    try {
+      await requireAdminPermission(req.headers, ADMIN_PERMISSIONS.ADMINS_READ);
+      const sp = req.nextUrl.searchParams;
+      const page = Number(sp.get("page") || "1");
+      const limit = Number(sp.get("limit") || "20");
+      const catRaw = sp.get("category") as AuditCategory | null;
+      const outRaw = sp.get("outcome") as AuditOutcome | null;
+      const search = sp.get("q") || undefined;
+
+      const result = await service.listPaginated({
+        page: Number.isFinite(page) ? page : 1,
+        limit: Number.isFinite(limit) ? limit : 20,
+        category:
+          catRaw && VALID_CATEGORIES.has(catRaw) ? catRaw : undefined,
+        outcome: outRaw && VALID_OUTCOMES.has(outRaw) ? outRaw : undefined,
+        search,
+      });
+      return ok(result);
+    } catch (error) {
+      return fail(error);
+    }
+  }
+);

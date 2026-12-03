@@ -9,6 +9,7 @@ import {
   RiAlarmWarningLine,
   RiFileList3Line,
   RiGroupLine,
+  RiHistoryLine,
   RiHomeLine,
   RiLogoutBoxRLine,
   RiNurseLine,
@@ -138,6 +139,11 @@ export function AdminSidebar({
             label: "Admins & RBAC",
             href: "/admins",
             icon: RiShieldUserLine,
+          },
+          {
+            label: "Audit Logs",
+            href: "/audit",
+            icon: RiHistoryLine,
           },
         ]
       : []),

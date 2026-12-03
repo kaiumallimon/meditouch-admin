@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withAudit } from "@/core/audit/with-audit";
 import { auth } from "@/core/auth/auth";
 import { AppError, fail } from "@/core/http/response";
 import {
@@ -15,8 +16,10 @@ const loginSchema = z.object({
   rememberMe: z.boolean().optional().default(true),
 });
 
-export async function POST(req: NextRequest) {
-  try {
+export const POST = withAudit(
+  { category: "auth", action: "auth.login", resourceType: "session" },
+  async (req: NextRequest) => {
+    try {
     const body = await req.json();
     const parsed = loginSchema.parse(body);
 
@@ -122,4 +125,5 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     return fail(error);
   }
-}
+  }
+);

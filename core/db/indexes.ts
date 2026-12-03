@@ -3,10 +3,11 @@ import type { Db, IndexSpecification } from "mongodb";
 async function safeCreateIndex(
   db: Db,
   collection: string,
-  spec: IndexSpecification
+  spec: IndexSpecification,
+  options?: { expireAfterSeconds?: number }
 ): Promise<void> {
   try {
-    await db.collection(collection).createIndex(spec);
+    await db.collection(collection).createIndex(spec, options);
   } catch (err: unknown) {
     // Code 85 (IndexOptionsConflict) / 86 (IndexKeySpecsConflict):
     // an equivalent index already exists under another name (e.g. Better Auth's).
@@ -58,5 +59,18 @@ export async function ensureMongoIndexes(db: Db): Promise<void> {
     // Orders & Emergencies
     safeCreateIndex(db, "orders", { status: 1, createdAt: -1 }),
     safeCreateIndex(db, "emergencies", { status: 1, createdAt: -1 }),
+
+    // Audit Logs (with 90-day TTL retention)
+    safeCreateIndex(db, "audit_logs", { timestamp: -1 }),
+    safeCreateIndex(db, "audit_logs", { category: 1, timestamp: -1 }),
+    safeCreateIndex(db, "audit_logs", { outcome: 1, timestamp: -1 }),
+    safeCreateIndex(db, "audit_logs", { "actor.userId": 1, timestamp: -1 }),
+    safeCreateIndex(db, "audit_logs", { action: 1, timestamp: -1 }),
+    safeCreateIndex(
+      db,
+      "audit_logs",
+      { createdAtDate: 1 },
+      { expireAfterSeconds: 90 * 24 * 60 * 60 }
+    ),
   ]);
 }
