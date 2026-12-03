@@ -101,10 +101,12 @@ function MedicineImage({
   src,
   alt,
   className,
+  fit = "cover",
 }: {
   src: string;
   alt: string;
   className?: string;
+  fit?: "cover" | "contain";
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -132,7 +134,7 @@ function MedicineImage({
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={cx("object-cover", className)}
+      className={cx(fit === "contain" ? "object-contain" : "object-cover", className)}
     />
   );
 }
@@ -916,11 +918,12 @@ export function MedicinesClient({ initialData }: MedicinesClientProps) {
           <div className="space-y-5">
             {/* Hero Summary */}
             <div className="flex flex-col gap-4 rounded-2xl border border-separator-border bg-white p-4">
-              <div className="flex h-64 sm:h-72 w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-transparent">
+              <div className="flex w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-transparent">
                 <MedicineImage
                   src={activeMedicine.image}
                   alt={activeMedicine.name}
-                  className="h-full w-full"
+                  fit="contain"
+                  className="w-full h-auto max-h-[420px]"
                 />
               </div>
 
