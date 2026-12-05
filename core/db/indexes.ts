@@ -4,7 +4,7 @@ async function safeCreateIndex(
   db: Db,
   collection: string,
   spec: IndexSpecification,
-  options?: { expireAfterSeconds?: number }
+  options?: { expireAfterSeconds?: number; unique?: boolean }
 ): Promise<void> {
   try {
     await db.collection(collection).createIndex(spec, options);
@@ -72,5 +72,73 @@ export async function ensureMongoIndexes(db: Db): Promise<void> {
       { createdAtDate: 1 },
       { expireAfterSeconds: 90 * 24 * 60 * 60 }
     ),
+
+    // User-scoped Cart & Idempotency
+    safeCreateIndex(db, "carts", { userId: 1 }, { unique: true }),
+    safeCreateIndex(
+      db,
+      "cart_idempotency",
+      { userId: 1, key: 1 },
+      { unique: true }
+    ),
+    safeCreateIndex(
+      db,
+      "cart_idempotency",
+      { createdAt: 1 },
+      { expireAfterSeconds: 24 * 60 * 60 }
+    ),
+
+    // User Addresses, Orders & bKash Sessions
+    safeCreateIndex(db, "user_addresses", { userId: 1, isDefault: -1, createdAt: -1 }),
+    safeCreateIndex(db, "orders", { userId: 1, orderDate: -1 }),
+    safeCreateIndex(db, "bkash_sessions", { paymentID: 1 }, { unique: true }),
+    safeCreateIndex(
+      db,
+      "bkash_sessions",
+      { createdAt: 1 },
+      { expireAfterSeconds: 24 * 60 * 60 }
+    ),
+    safeCreateIndex(
+      db,
+      "order_idempotency",
+      { userId: 1, key: 1 },
+      { unique: true }
+    ),
+    safeCreateIndex(
+      db,
+      "order_idempotency",
+      { createdAt: 1 },
+      { expireAfterSeconds: 24 * 60 * 60 }
+    ),
+
+    // Doctor Schedules & Queue Appointments
+    safeCreateIndex(db, "doctor_schedules", { userId: 1 }, { unique: true }),
+    safeCreateIndex(db, "appointments", {
+      doctorId: 1,
+      date: 1,
+      serialNumber: 1,
+    }),
+    safeCreateIndex(db, "appointments", {
+      patientUserId: 1,
+      date: -1,
+      serialNumber: 1,
+    }),
+    safeCreateIndex(db, "appointments", { bkashPaymentId: 1 }),
+
+    // Real-Time Messaging
+    safeCreateIndex(
+      db,
+      "conversations",
+      { patientUserId: 1, doctorUserId: 1 },
+      { unique: true }
+    ),
+    safeCreateIndex(db, "conversations", { doctorUserId: 1, lastMessageAt: -1 }),
+    safeCreateIndex(db, "conversations", { patientUserId: 1, lastMessageAt: -1 }),
+    safeCreateIndex(db, "messages", { conversationId: 1, createdAt: 1 }),
+    safeCreateIndex(db, "appointments", {
+      doctorUserId: 1,
+      date: 1,
+      serialNumber: 1,
+    }),
   ]);
 }

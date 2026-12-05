@@ -3,13 +3,13 @@ import { OrdersClient } from "@/components/admin/orders-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function PendingOrdersPage() {
+export default async function OrdersPage() {
   let orders = [] as Awaited<ReturnType<OrdersService["list"]>>;
   try {
-    orders = await new OrdersService().list("Pending");
+    orders = await new OrdersService().list();
   } catch {
     orders = [];
   }
 
-  return <OrdersClient initialOrders={orders} mode="Pending" />;
+  return <OrdersClient initialOrders={orders} />;
 }

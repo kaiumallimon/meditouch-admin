@@ -46,6 +46,7 @@ export type R2Folder =
   | "nurses"
   | "agents"
   | "users"
+  | "messages"
   | "misc";
 
 export async function uploadToR2(

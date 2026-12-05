@@ -12,6 +12,7 @@ import {
   RiPaletteLine,
   RiSettings4Line,
   RiShieldCheckLine,
+  RiTruckLine,
   RiUser3Line,
 } from "@remixicon/react";
 import {
@@ -25,6 +26,7 @@ import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
+import { Input } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Switch } from "@/components/base/switch/switch";
@@ -33,6 +35,7 @@ import { cx } from "@/utils/cx";
 
 type SettingsTab =
   | "general"
+  | "charges"
   | "profile"
   | "sessions"
   | "appearance"
@@ -59,6 +62,7 @@ const ACCOUNT_ITEMS: NavEntry[] = [
 
 const PLATFORM_ITEMS: NavEntry[] = [
   { id: "general", label: "General", icon: RiSettings4Line },
+  { id: "charges", label: "Delivery & Charges", icon: RiTruckLine },
   { id: "security", label: "Security & Audit", icon: RiShieldCheckLine },
   { id: "notifications", label: "Notifications", icon: RiNotification3Line },
   { id: "storage", label: "Storage & Email", icon: RiDatabase2Line },
@@ -93,6 +97,72 @@ export function SettingsModal({
   const [notifyEmergencies, setNotifyEmergencies] = useState(true);
   const [notifyDoctors, setNotifyDoctors] = useState(true);
   const [notifySecurityDenials, setNotifySecurityDenials] = useState(true);
+
+  // Delivery & extra charges (persisted in MongoDB)
+  const [loadingCharges, setLoadingCharges] = useState(false);
+  const [savingCharges, setSavingCharges] = useState(false);
+  const [deliveryInsideDhaka, setDeliveryInsideDhaka] = useState("60");
+  const [deliveryOutsideDhaka, setDeliveryOutsideDhaka] = useState("120");
+  const [expressDeliveryEnabled, setExpressDeliveryEnabled] = useState(true);
+  const [expressDeliveryFee, setExpressDeliveryFee] = useState("150");
+  const [vatPercentage, setVatPercentage] = useState("0");
+  const [extraChargeLabel, setExtraChargeLabel] = useState("");
+  const [extraChargeAmount, setExtraChargeAmount] = useState("0");
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== "charges") return;
+    let active = true;
+    setLoadingCharges(true);
+    fetch("/api/v1/admin/settings/charges")
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active || !json?.success || !json?.data) return;
+        const d = json.data;
+        setDeliveryInsideDhaka(String(d.deliveryInsideDhaka ?? 60));
+        setDeliveryOutsideDhaka(String(d.deliveryOutsideDhaka ?? 120));
+        setExpressDeliveryEnabled(Boolean(d.expressDeliveryEnabled ?? true));
+        setExpressDeliveryFee(String(d.expressDeliveryFee ?? 150));
+        setVatPercentage(String(d.vatPercentage ?? 0));
+        setExtraChargeLabel(String(d.extraChargeLabel ?? ""));
+        setExtraChargeAmount(String(d.extraChargeAmount ?? 0));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingCharges(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, activeTab]);
+
+  async function handleSaveCharges() {
+    setSavingCharges(true);
+    try {
+      const res = await fetch("/api/v1/admin/settings/charges", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deliveryInsideDhaka: Number(deliveryInsideDhaka) || 0,
+          deliveryOutsideDhaka: Number(deliveryOutsideDhaka) || 0,
+          expressDeliveryEnabled,
+          expressDeliveryFee: Number(expressDeliveryFee) || 0,
+          vatPercentage: Number(vatPercentage) || 0,
+          extraChargeLabel: extraChargeLabel.trim(),
+          extraChargeAmount: Number(extraChargeAmount) || 0,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        toast.error(json?.error?.message ?? "Failed to update charges");
+        return;
+      }
+      toast.success("Delivery & extra charges saved");
+    } catch {
+      toast.error("Failed to save charges");
+    } finally {
+      setSavingCharges(false);
+    }
+  }
 
   useEffect(() => {
     try {
@@ -619,6 +689,131 @@ export function SettingsModal({
                     }}
                   />
                 </div>
+              </div>
+            )}
+
+            {activeTab === "charges" && (
+              <div className="space-y-4">
+                {loadingCharges ? (
+                  <div className="space-y-3 rounded-2xl border border-separator-border bg-background-tertiary-default p-4">
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="rounded-2xl border border-separator-border bg-background-tertiary-default divide-y divide-separator-border">
+                      <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1.5 block text-caption-1-semibold text-text-primary">
+                            Inside Dhaka City (৳)
+                          </label>
+                          <Input
+                            type="number"
+                            fieldClassName="!bg-white ring-1 ring-black/10 dark:!bg-neutral-950/75 dark:ring-white/15"
+                            value={deliveryInsideDhaka}
+                            onChange={(val) => setDeliveryInsideDhaka(val)}
+                            placeholder="60"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-caption-1-semibold text-text-primary">
+                            Outside Dhaka City (৳)
+                          </label>
+                          <Input
+                            type="number"
+                            fieldClassName="!bg-white ring-1 ring-black/10 dark:!bg-neutral-950/75 dark:ring-white/15"
+                            value={deliveryOutsideDhaka}
+                            onChange={(val) => setDeliveryOutsideDhaka(val)}
+                            placeholder="120"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 p-4">
+                        <div className="flex items-center justify-between gap-4">
+                          <div>
+                            <p className="text-body-medium text-text-primary">
+                              Express Delivery (24 Hours)
+                            </p>
+                            <p className="text-caption-1-regular text-text-tertiary">
+                              Inside Dhaka City delivery within 24 hours (selectable at checkout)
+                            </p>
+                          </div>
+                          <Switch
+                            aria-label="Enable Express Delivery"
+                            isSelected={expressDeliveryEnabled}
+                            onChange={setExpressDeliveryEnabled}
+                          />
+                        </div>
+                        {expressDeliveryEnabled && (
+                          <div>
+                            <label className="mb-1.5 block text-caption-1-semibold text-text-primary">
+                              Express Delivery Charge (৳)
+                            </label>
+                            <Input
+                              type="number"
+                              fieldClassName="!bg-white ring-1 ring-black/10 dark:!bg-neutral-950/75 dark:ring-white/15"
+                              value={expressDeliveryFee}
+                              onChange={(val) => setExpressDeliveryFee(val)}
+                              placeholder="150"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
+                        <div>
+                          <label className="mb-1.5 block text-caption-1-semibold text-text-primary">
+                            VAT (%)
+                          </label>
+                          <Input
+                            type="number"
+                            fieldClassName="!bg-white ring-1 ring-black/10 dark:!bg-neutral-950/75 dark:ring-white/15"
+                            value={vatPercentage}
+                            onChange={(val) => setVatPercentage(val)}
+                            placeholder="0"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-caption-1-semibold text-text-primary">
+                            Extra Charge Label
+                          </label>
+                          <Input
+                            fieldClassName="!bg-white ring-1 ring-black/10 dark:!bg-neutral-950/75 dark:ring-white/15"
+                            value={extraChargeLabel}
+                            onChange={(val) => setExtraChargeLabel(val)}
+                            placeholder="e.g. Packaging Fee"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-caption-1-semibold text-text-primary">
+                            Extra Charge (৳)
+                          </label>
+                          <Input
+                            type="number"
+                            fieldClassName="!bg-white ring-1 ring-black/10 dark:!bg-neutral-950/75 dark:ring-white/15"
+                            value={extraChargeAmount}
+                            onChange={(val) => setExtraChargeAmount(val)}
+                            placeholder="0"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <Button
+                        color="primary"
+                        disabled={savingCharges}
+                        onClick={handleSaveCharges}
+                      >
+                        {savingCharges
+                          ? "Saving..."
+                          : "Save Delivery & Charges"}
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

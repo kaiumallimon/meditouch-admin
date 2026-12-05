@@ -93,14 +93,7 @@ export function AdminSidebar({
         ]
       : []),
     ...(can(ADMIN_PERMISSIONS.ORDERS_READ)
-      ? [
-          { label: "Pending Orders", href: "/orders", icon: RiTimeLine },
-          {
-            label: "Order History",
-            href: "/orders/history",
-            icon: RiFileList3Line,
-          },
-        ]
+      ? [{ label: "Orders", href: "/orders", icon: RiFileList3Line }]
       : []),
     ...(can(ADMIN_PERMISSIONS.MEDICINES_READ)
       ? [{ label: "Medicines", href: "/medicines", icon: RiCapsuleLine }]

@@ -83,6 +83,51 @@ export async function requireRole(
   };
 }
 
+export async function requireAnyRole(
+  requestHeaders: Headers,
+  allowedRoles: readonly AppRole[]
+): Promise<AuthenticatedContext> {
+  const session = await auth.api.getSession({
+    headers: requestHeaders,
+  });
+
+  if (!session || !session.user) {
+    throw new AppError(401, "Authentication required", "UNAUTHORIZED");
+  }
+
+  const user = session.user as {
+    id: string;
+    email: string;
+    name: string;
+    role?: string;
+    adminRole?: string;
+    suspended?: boolean;
+    image?: string | null;
+  };
+
+  if (user.suspended) {
+    throw new AppError(
+      403,
+      "Your account has been suspended. Please contact an administrator.",
+      "ACCOUNT_SUSPENDED"
+    );
+  }
+
+  const matchedRole = allowedRoles.find((r) => r === user.role);
+  if (!matchedRole) {
+    throw new AppError(403, "Forbidden", "FORBIDDEN");
+  }
+
+  return {
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    role: matchedRole,
+    permissions: [],
+    image: user.image,
+  };
+}
+
 /**
  * Enforces both Admin Panel authentication AND fine-grained RBAC permission.
  */
