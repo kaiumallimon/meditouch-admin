@@ -501,6 +501,161 @@ export class MessagingService {
     };
   }
 
+  async getConversationDetails(params: {
+    conversationId: string;
+    userId: string;
+  }): Promise<{
+    peer: {
+      name: string;
+      subtitle: string;
+      image: string;
+      email: string;
+      phone: string;
+      hospitalAffiliation: string;
+      district: string;
+      experienceYears: number;
+      visitingFee: number;
+      isOnline: boolean;
+      lastSeenAt: string | null;
+    };
+    upcomingAppointments: Array<{
+      id: string;
+      date: string;
+      serialNumber: number;
+      estimatedTime: string;
+      status: string;
+      patientNote: string;
+      visitingFee: number;
+    }>;
+    pastAppointments: Array<{
+      id: string;
+      date: string;
+      serialNumber: number;
+      estimatedTime: string;
+      status: string;
+      patientNote: string;
+      visitingFee: number;
+    }>;
+  }> {
+    const conv = await this.assertParticipant(params.conversationId, params.userId);
+    const db = await getDb();
+
+    const viewerIsDoctor = conv.doctorUserId === params.userId;
+    const patientUserId = String(conv.patientUserId ?? "");
+    const doctorUserId = String(conv.doctorUserId ?? "");
+    const doctorId = String(conv.doctorId ?? "");
+    const peerId = viewerIsDoctor ? patientUserId : doctorUserId;
+
+    const presenceMap = await presenceService.getPresenceMap([peerId]);
+    const presence = presenceMap.get(peerId);
+
+    let peerName = viewerIsDoctor
+      ? String(conv.patientName ?? "Patient")
+      : String(conv.doctorName ?? "Doctor");
+    let peerSubtitle = viewerIsDoctor
+      ? "Patient"
+      : String(conv.doctorSpecialization ?? "Specialist");
+    let peerImage = viewerIsDoctor ? "" : String(conv.doctorImage ?? "");
+    let peerEmail = "";
+    let peerPhone = "";
+    let hospitalAffiliation = "";
+    let district = "";
+    let experienceYears = 0;
+    let visitingFee = 0;
+
+    if (viewerIsDoctor) {
+      if (ObjectId.isValid(patientUserId)) {
+        const u = await db
+          .collection(USERS_COLLECTION)
+          .findOne({ _id: new ObjectId(patientUserId) });
+        if (u) {
+          if (u.name) peerName = String(u.name);
+          if (u.email) peerEmail = String(u.email);
+          if (u.phone) peerPhone = String(u.phone);
+          if (u.image) peerImage = String(u.image);
+        }
+      }
+    } else {
+      const docFilter: Record<string, unknown>[] = [];
+      if (ObjectId.isValid(doctorId)) {
+        docFilter.push({ _id: new ObjectId(doctorId) });
+      }
+      if (doctorUserId) {
+        docFilter.push({ userId: doctorUserId });
+      }
+      if (docFilter.length > 0) {
+        const d = await db
+          .collection(DOCTORS_COLLECTION)
+          .findOne({ $or: docFilter });
+        if (d) {
+          if (d.name) peerName = String(d.name);
+          if (d.specialization) peerSubtitle = String(d.specialization);
+          if (d.image) peerImage = String(d.image);
+          if (d.hospitalAffiliation) {
+            hospitalAffiliation = String(d.hospitalAffiliation);
+          }
+          if (d.district) district = String(d.district);
+          experienceYears = Number(d.experienceYears ?? 0);
+          visitingFee = Number(d.visitingFee ?? 0);
+        }
+      }
+    }
+
+    const orDoctor: Record<string, unknown>[] = [];
+    if (doctorUserId) orDoctor.push({ doctorUserId });
+    if (doctorId) orDoctor.push({ doctorId });
+
+    const apptDocs =
+      orDoctor.length > 0 && patientUserId
+        ? await db
+            .collection(APPOINTMENTS_COLLECTION)
+            .find({
+              patientUserId,
+              $or: orDoctor,
+            })
+            .sort({ date: -1, serialNumber: -1 })
+            .limit(40)
+            .toArray()
+        : [];
+
+    const mapAppt = (a: Document) => ({
+      id: String(a._id),
+      date: String(a.date ?? ""),
+      serialNumber: Number(a.serialNumber ?? 1),
+      estimatedTime: String(a.estimatedTime ?? ""),
+      status: String(a.status ?? "pending"),
+      patientNote: String(a.patientNote ?? ""),
+      visitingFee: Number(a.visitingFee ?? 0),
+    });
+
+    const upcomingAppointments = apptDocs
+      .filter((a) => a.status === "pending" || a.status === "in_progress")
+      .map(mapAppt)
+      .reverse();
+
+    const pastAppointments = apptDocs
+      .filter((a) => a.status === "completed" || a.status === "cancelled")
+      .map(mapAppt);
+
+    return {
+      peer: {
+        name: peerName,
+        subtitle: peerSubtitle,
+        image: peerImage,
+        email: peerEmail,
+        phone: peerPhone,
+        hospitalAffiliation,
+        district,
+        experienceYears,
+        visitingFee,
+        isOnline: presence?.isOnline ?? false,
+        lastSeenAt: presence?.lastSeenAt ?? null,
+      },
+      upcomingAppointments,
+      pastAppointments,
+    };
+  }
+
   async getPartnerUserIds(userId: string, role: AppRole): Promise<string[]> {
     const db = await getDb();
     const filter =
