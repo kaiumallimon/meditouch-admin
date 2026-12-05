@@ -244,6 +244,24 @@ export class PushNotificationService {
       },
     });
   }
+
+  async sendPrescriptionReadyPushNotification(params: {
+    recipientUserId: string;
+    appointmentId: string;
+    doctorName: string;
+  }): Promise<void> {
+    await this.sendToUserTokens({
+      recipientUserId: params.recipientUserId,
+      title: `${params.doctorName} issued your e-Prescription`,
+      body: "Tap to view your prescribed medicines, tests, and advice.",
+      tag: `rx_${params.appointmentId}`,
+      data: {
+        type: "prescription_ready",
+        appointmentId: params.appointmentId,
+        doctorName: params.doctorName,
+      },
+    });
+  }
 }
 
 export const pushNotificationService = new PushNotificationService();
