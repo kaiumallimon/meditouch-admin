@@ -8,7 +8,12 @@ import { EmergenciesService } from "@/modules/emergencies/emergencies.service";
 const service = new EmergenciesService();
 
 export const GET = withAudit(
-  { category: "operations", action: "emergencies.list", resourceType: "emergency" },
+  {
+    category: "operations",
+    action: "emergencies.list",
+    resourceType: "emergency",
+    getAuditMode: "failures_only",
+  },
   async (req: NextRequest) => {
     try {
       await requireAdminPermission(
