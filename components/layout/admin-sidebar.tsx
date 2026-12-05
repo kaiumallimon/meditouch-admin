@@ -21,6 +21,7 @@ import {
   RiTimeLine,
   RiUserAddLine,
   RiUserFollowLine,
+  RiVideoChatLine,
 } from "@remixicon/react";
 import { ADMIN_PERMISSIONS, type AdminPermission } from "@/core/rbac/permissions";
 import type { AdminRole } from "@/core/rbac/roles";
@@ -98,6 +99,7 @@ export function AdminSidebar({
     ...(can(ADMIN_PERMISSIONS.MEDICINES_READ)
       ? [{ label: "Medicines", href: "/medicines", icon: RiCapsuleLine }]
       : []),
+    { label: "Agora Usage", href: "/agora-usage", icon: RiVideoChatLine },
   ];
 
   const staffItems: NavItemConfig[] = [
