@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { withAudit } from "@/core/audit/with-audit";
 import { getDb } from "@/core/db/mongodb";
-import { fail, ok } from "@/core/http/response";
+import { AppError, fail, ok } from "@/core/http/response";
 import { requireRole } from "@/core/rbac/guard";
 import { ROLES } from "@/core/rbac/roles";
 
@@ -31,12 +31,21 @@ export const POST = withAudit(
         ? await db.collection("user").findOne({ _id: new ObjectId(actor.userId) })
         : null;
 
+      const savedPhone = String(userDoc?.phone ?? "").trim();
+      if (!savedPhone) {
+        throw new AppError(
+          400,
+          "Please save your mobile number in your profile before using Emergency SOS.",
+          "PHONE_REQUIRED"
+        );
+      }
+
       const now = new Date().toISOString();
       const doc = {
         userId: actor.userId,
         userName: userDoc?.name ?? actor.name ?? "Patient",
         userEmail: userDoc?.email ?? actor.email ?? "",
-        userPhone: input.phone?.trim() || userDoc?.phone || "",
+        userPhone: savedPhone,
         userImage: userDoc?.image ?? "",
         service: input.service,
         note: input.note ?? "",
